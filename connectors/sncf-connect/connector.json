@@ -1,7 +1,7 @@
 {
   "$schema": "../../connector.schema.json",
   "name": "SNCF Connect",
-  "version": 3,
+  "version": 4,
   "domains": [
     "www.sncf-connect.com",
     "sncf-connect.com",

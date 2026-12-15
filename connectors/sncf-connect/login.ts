@@ -50,8 +50,8 @@ async function signedInOnPage(ctx: ActionContext): Promise<boolean> {
   if (!onConnect(ctx.page.url())) return false;
   await passChallenge(ctx);
   if (!(await visible(ctx, NAV_HOME, 15000))) return false;
-  await ctx.page.locator(`${NAV_ACCOUNT}, ${NAV_LOGIN}`).first().waitFor({ state: "visible", timeout: 15000 }).catch(() => {});
-  return visible(ctx, NAV_ACCOUNT, 500);
+  // The header first renders Se connecter, then the account once the session is read.
+  return visible(ctx, NAV_ACCOUNT, 20000);
 }
 
 export async function isSignedIn(ctx: ActionContext): Promise<boolean> {

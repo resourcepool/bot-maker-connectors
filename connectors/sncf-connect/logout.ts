@@ -1,7 +1,6 @@
 import type { ActionContext } from "./sdk";
 
 const HOME_URL = "https://www.sncf-connect.com/";
-const NAV_LOGIN = 'button[data-dd-action-name="Se connecter"]:visible';
 const NAV_HOME = 'a[aria-label="Retour à l\'accueil SNCF Connect"]:visible, a[aria-label*="SNCF Connect"][href="/"]:visible';
 const CHALLENGE = 'iframe[src*="captcha-delivery.com"]:visible, iframe[src*="captcha"]:visible';
 const NAV_ACCOUNT = 'a[data-dd-action-name="Compte"]:visible, a[href="/account"][aria-controls="nav-login-modal"]:visible';
@@ -21,8 +20,8 @@ async function signedOut(ctx: ActionContext): Promise<boolean> {
     await ctx.human("Solve the SNCF Connect security check (captcha) in the browser, then resume.");
   }
   if (!(await visible(ctx, NAV_HOME, 15000))) throw new Error("Check the session: SNCF Connect did not load.");
-  await ctx.page.locator(`${NAV_ACCOUNT}, ${NAV_LOGIN}`).first().waitFor({ state: "visible", timeout: 15000 }).catch(() => {});
-  return !(await visible(ctx, NAV_ACCOUNT, 500));
+  // The header first renders Se connecter, then the account once the session is read.
+  return !(await visible(ctx, NAV_ACCOUNT, 20000));
 }
 
 // Open the account (Espace perso), then Se déconnecter (and its confirmation, if any).
