@@ -1,0 +1,122 @@
+{
+  "$schema": "../../connector.schema.json",
+  "name": "MonIdenum",
+  "version": 1,
+  "domains": [
+    "monidenum.fr",
+    "oauth.monidenum.fr"
+  ],
+  "actions": [
+    "logout"
+  ],
+  "sso": false,
+  "ssoConnectors": [],
+  "inputs": [
+    {
+      "name": "monidenum_email",
+      "kind": "secret",
+      "description": "The email address of the MonIdenum account."
+    },
+    {
+      "name": "monidenum_password",
+      "kind": "secret",
+      "description": "The MonIdenum password."
+    },
+    {
+      "name": "monidenum_otp",
+      "kind": "secret",
+      "description": "The 6-digit code of the authenticator app set up for MonIdenum (TOTP field, e.g. a one-time password field of a 1Password item). Without it, a person types it."
+    }
+  ],
+  "flows": {
+    "login": {
+      "checkUrl": "https://monidenum.fr/mon-espace/",
+      "signedIn": "Mon espace opens (Bonjour, followed by the account's name) and the header shows Se déconnecter.",
+      "steps": [
+        {
+          "id": "sign-in",
+          "title": "Open the MonIdenum sign-in",
+          "detail": "Open https://monidenum.fr/login: it sends to the MonIdenum sign-in (oauth.monidenum.fr, Me connecter avec MonIdenum).",
+          "status": "done",
+          "commands": [
+            {
+              "url": "https://monidenum.fr/login",
+              "type": "goto"
+            }
+          ]
+        },
+        {
+          "id": "credentials",
+          "title": "Enter the email address and the password",
+          "detail": "Type %monidenum_email% in the E-mail field and %monidenum_password% in the Mot de passe field, then click Connexion.",
+          "status": "done",
+          "commands": [
+            {
+              "type": "act",
+              "instruction": "Type %monidenum_email% in the E-mail field."
+            },
+            {
+              "type": "act",
+              "instruction": "Type %monidenum_password% in the Mot de passe field."
+            },
+            {
+              "type": "act",
+              "instruction": "Click Connexion."
+            }
+          ]
+        },
+        {
+          "id": "otp",
+          "title": "Enter the authenticator code",
+          "detail": "Type %monidenum_otp% in the Code à usage unique field, then click Connexion.",
+          "status": "done",
+          "commands": [
+            {
+              "type": "act",
+              "instruction": "Type %monidenum_otp% in the Code à usage unique field."
+            },
+            {
+              "type": "act",
+              "instruction": "Click Connexion."
+            }
+          ]
+        },
+        {
+          "id": "open-space",
+          "title": "Open Mon espace",
+          "detail": "Open https://monidenum.fr/mon-espace/. It shows Bonjour and the account's name, and Se déconnecter in the header.",
+          "status": "done",
+          "commands": [
+            {
+              "url": "https://monidenum.fr/mon-espace/",
+              "type": "goto"
+            }
+          ]
+        }
+      ]
+    },
+    "logout": {
+      "checkUrl": "https://monidenum.fr/mon-espace/",
+      "signedIn": "",
+      "steps": [
+        {
+          "id": "sign-out",
+          "title": "Sign out of MonIdenum",
+          "detail": "Click Se déconnecter in the header. Mon espace then sends to the sign-in.",
+          "status": "done",
+          "commands": [
+            {
+              "type": "act",
+              "instruction": "Click Se déconnecter."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "look": {
+    "icon": "shield",
+    "shape": "blob",
+    "color": "blue"
+  }
+}
