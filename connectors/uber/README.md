@@ -20,7 +20,7 @@ Signs in to [Uber](https://riders.uber.com/) (the rider account).
 
 - The Login opens https://auth.uber.com/v2/ (back to https://riders.uber.com/trips once signed in).
 - Google: clicks Continue with Google (a popup); the Google connector signs in there.
-- Email: types the email address and continues, then types the e-mailed code. If Uber first asks how to receive a code, the e-mail option is chosen. A password screen stops the run: this variant signs in with the code only.
+- Email: types the email address and continues, then types the e-mailed code. If Uber first asks how to receive a code, the e-mail option is chosen. On a password screen, More options then Email address makes Uber e-mail a code instead: this variant never types a password.
 - Two-step verification: Uber first tries a passkey; when it cannot use one, its message is dismissed (Retour) and the Authenticator code (`uber_otp`) is typed in the 6 code fields. Without a code, the run pauses for a person to type it.
 - Uber may show a captcha or an extra check: the run pauses for a person to pass it. API runs fail at that point; run the sign-in once from the app.
 - The session is checked on https://riders.uber.com/trips: a redirect away from riders.uber.com means signed out. The browser profile keeps the session, so later runs usually skip the sign-in.

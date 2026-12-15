@@ -1,7 +1,7 @@
 {
   "$schema": "../../connector.schema.json",
   "name": "Uber",
-  "version": 4,
+  "version": 5,
   "domains": [
     "uber.com",
     "auth.uber.com",
@@ -163,7 +163,7 @@
             {
               "id": "email-code",
               "title": "Enter the e-mailed code",
-              "detail": "Type %uber_code% (the code of the latest e-mail) in the 4-digit code fields, then click Next if the page does not go on by itself.",
+              "detail": "If Uber asks for a password, click Plus d'options (More options), then Adresse e-mail (Email address): Uber e-mails a code. Type %uber_code% (the code of the latest e-mail) in the code fields, then click Next if the page does not go on by itself.",
               "status": "done",
               "commands": [
                 {

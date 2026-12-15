@@ -114,10 +114,28 @@ async function type_code(ctx: ActionContext): Promise<void> {
   }
 }
 
+// On the password screen: More options, then Email address: Uber e-mails a code instead.
+async function email_code_instead(ctx: ActionContext): Promise<void> {
+  const more = ctx.page.locator("#alt-action-help-v2").first();
+  if (await more.isVisible().catch(() => false)) await more.click();
+  else {
+    const r = await ctx.ai.act("Click More options (Plus d'options).");
+    if (!r.success) throw new Error(`Get a code by e-mail: ${r.message}`);
+  }
+  const email = ctx.page.locator("#alt-more-options-modal-email").first();
+  if (await email.waitFor({ state: "visible", timeout: 5000 }).then(() => true, () => false)) await email.click();
+  else {
+    const r = await ctx.ai.act("Choose Email address (Adresse e-mail) as the other way to verify.");
+    if (!r.success) throw new Error(`Get a code by e-mail: ${r.message}`);
+  }
+  await ctx.page.waitForTimeout(2000);
+}
+
 // Go through Uber's screens until the rider page opens: the code, a captcha (a person), a choice of method.
 async function finish_sign_in(ctx: ActionContext): Promise<void> {
   let typed = false;
   let asked = false;
+  let switched = false;
   const end = Date.now() + 120000;
   while (Date.now() < end) {
     await ctx.page.waitForTimeout(1500);
@@ -138,7 +156,10 @@ async function finish_sign_in(ctx: ActionContext): Promise<void> {
       const r = await ctx.ai.act("Choose to receive the code by e-mail (or the option to sign in with an e-mailed code).");
       if (!r.success) throw new Error(`Enter the e-mailed code: ${r.message}`);
     } else if (s.state === "password") {
-      throw new Error("Uber asks for a password: this connector signs in with the e-mailed code only");
+      if (switched) throw new Error("Uber still asks for a password: this connector signs in with the e-mailed code only");
+      ctx.step("Get a code by e-mail instead of the password");
+      await email_code_instead(ctx);
+      switched = true;
     }
   }
   throw new Error("Sign in to Uber: the rider page did not open");
