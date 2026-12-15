@@ -1,0 +1,99 @@
+{
+  "$schema": "../../connector.schema.json",
+  "name": "Claude.ai",
+  "version": 1,
+  "domains": [
+    "claude.ai"
+  ],
+  "actions": [
+    "logout"
+  ],
+  "sso": false,
+  "variants": [
+    {
+      "id": "google",
+      "name": "Google",
+      "ssoConnectors": [
+        "google"
+      ],
+      "inputs": [],
+      "flows": {
+        "login": {
+          "checkUrl": "https://claude.ai/new",
+          "signedIn": "The Claude new chat page shows the chat composer and signed-in account navigation.",
+          "steps": [
+            {
+              "id": "sign-in",
+              "title": "Continue with Google",
+              "detail": "Open the Claude.ai login page, then click Continue with Google. The Google sign-in page appears.",
+              "status": "done",
+              "commands": [
+                {
+                  "url": "https://claude.ai/login",
+                  "type": "goto"
+                },
+                {
+                  "type": "act",
+                  "instruction": "Click the Continue with Google button."
+                }
+              ]
+            },
+            {
+              "id": "google-sso",
+              "title": "Sign in with Google",
+              "detail": "The Google SSO connector signs in on the Google page Claude.ai opened, its account confirmation (Continue) included.",
+              "status": "done",
+              "commands": []
+            },
+            {
+              "id": "claude-hcaptcha",
+              "title": "Pass the hCaptcha if shown",
+              "detail": "Back on the Claude.ai login page, an hCaptcha challenge may show: a person solves it, then the sign-in goes on.",
+              "status": "done",
+              "commands": []
+            },
+            {
+              "id": "open-new-chat",
+              "title": "Open the new chat page",
+              "detail": "Open the Claude.ai new chat page. The signed-in chat composer is visible.",
+              "status": "done",
+              "commands": [
+                {
+                  "url": "https://claude.ai/new",
+                  "type": "goto"
+                }
+              ]
+            }
+          ]
+        },
+        "logout": {
+          "checkUrl": "https://claude.ai/new",
+          "signedIn": "",
+          "steps": [
+            {
+              "id": "sign-out",
+              "title": "Sign out of Claude.ai",
+              "detail": "Click the account name at the bottom left to open the account menu, then click Log out. The login page appears.",
+              "status": "done",
+              "commands": [
+                {
+                  "type": "act",
+                  "instruction": "Click the account name at the bottom left to open the account menu."
+                },
+                {
+                  "type": "act",
+                  "instruction": "Click Log out in the account menu."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "look": {
+    "icon": "face",
+    "shape": "blob",
+    "color": "violet"
+  }
+}
