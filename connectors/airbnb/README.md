@@ -17,7 +17,7 @@ Phone number, Apple and Facebook sign-ins are not covered.
 ## Sign-in
 
 - The Login opens https://www.airbnb.com/login and keeps only the necessary cookies when the cookie banner shows.
-- Email: it types the email address in "Phone number or email" and continues; Airbnb then asks for the password, or e-mails a code ("Confirm it's you"), typed from `airbnb_code`.
+- Email: it types the email address in "Phone number or email" and continues (on "Welcome back", it clicks Log in when the account shown is this one, else "Not you?"); Airbnb then asks for the password, or e-mails a code ("Confirm it's you"), typed from `airbnb_code`.
 - Google: it clicks Continue with Google; the Google connector signs in on the Google page, then Airbnb opens.
 - A captcha, or a code without `airbnb_code`, pauses the run for a person. API runs fail at that point.
 - The session is checked on https://www.airbnb.com/account-settings: a redirect to `/login` means signed out. The browser profile keeps the session, so later runs usually skip the sign-in.

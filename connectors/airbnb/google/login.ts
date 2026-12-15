@@ -61,6 +61,11 @@ async function continueWithGoogle(ctx: ActionContext): Promise<void> {
   const button = ctx.page.locator('button[aria-label="Continue with Google"]:visible')
     .or(ctx.page.getByRole("button", { name: /google/i }))
     .first();
+  // "Welcome back" (an account Airbnb remembers) hides the sign-in options: "Not you?" shows them.
+  const notYou = ctx.page.getByRole("button", { name: /not you|ce n.est pas vous/i }).first();
+  if (!(await button.waitFor({ state: "visible", timeout: 5000 }).then(() => true, () => false)) && await notYou.isVisible().catch(() => false)) {
+    await notYou.click();
+  }
   if (await button.waitFor({ state: "visible", timeout: 10000 }).then(() => true, () => false)) {
     await button.click();
   } else {

@@ -78,12 +78,34 @@ async function openLoginPage(ctx: ActionContext): Promise<void> {
   await dismissCookies(ctx);
 }
 
+// Airbnb's "Welcome back" screen (an account it remembers, a Log in button and "Not you?"). True
+// when it logged in as this account; false otherwise (then the email field shows).
+async function rememberedAccount(ctx: ActionContext): Promise<boolean> {
+  const notYou = ctx.page.getByRole("button", { name: /not you|ce n.est pas vous/i }).first();
+  if (!(await notYou.isVisible().catch(() => false))) return false;
+  const email = (await ctx.input("airbnb_email")).trim().toLowerCase();
+  const text = ((await ctx.page.locator("main").first().innerText().catch(() => "")) || "").toLowerCase();
+  if (text.includes(email)) {
+    const login = ctx.page.locator('main button[data-variant="brand"]:visible').first();
+    if (await login.isVisible().catch(() => false)) {
+      await login.click();
+      return true;
+    }
+  }
+  await notYou.click();
+  await visible(ctx, IDENTIFIER, 10000);
+  return false;
+}
+
 // Type the email address in "Phone number or email" and continue.
 async function enterEmail(ctx: ActionContext): Promise<void> {
   const step = "Enter the email address";
+  const shown = await visible(ctx, IDENTIFIER, 10000);
+  // "Welcome back" (a remembered account): Log in when it is this account, else "Not you?".
+  if (!shown && await rememberedAccount(ctx)) return;
   // Older pages default to a phone number: switch to the email.
   const emailOption = ctx.page.getByRole("button", { name: /continue with email|continuer avec (une adresse )?e-?mail/i }).first();
-  if (!(await visible(ctx, IDENTIFIER, 10000)) && await emailOption.isVisible().catch(() => false)) await emailOption.click();
+  if (!(await visible(ctx, IDENTIFIER, 500)) && await emailOption.isVisible().catch(() => false)) await emailOption.click();
   const field = ctx.page.locator(IDENTIFIER).first();
   if (await field.isVisible().catch(() => false)) {
     await field.fill(await ctx.input("airbnb_email"));

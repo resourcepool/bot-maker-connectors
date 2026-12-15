@@ -1,7 +1,7 @@
 {
   "$schema": "../../connector.schema.json",
   "name": "Airbnb",
-  "version": 3,
+  "version": 4,
   "domains": [
     "www.airbnb.com",
     "airbnb.com",
@@ -57,7 +57,7 @@
             {
               "id": "email",
               "title": "Enter the email address",
-              "detail": "Type %airbnb_email% in the Phone number or email field, then click Continue.",
+              "detail": "Type %airbnb_email% in the Phone number or email field, then click Continue. When Airbnb shows Welcome back with this account, click Log in instead; with another account, click Not you? first.",
               "status": "done",
               "commands": [
                 {
