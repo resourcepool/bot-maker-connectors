@@ -138,7 +138,7 @@ async function enterCode(ctx: ActionContext): Promise<void> {
     } catch {
       code = "";
     }
-    if (!code && attempt === 0) break;
+    // No code (the e-mail not there yet, or no airbnb_code), or the same one: read again later.
     if (code.length !== 6 || code === previous) {
       wait = Math.max(5000, 65000 - (Date.now() - readAt));
       continue;
