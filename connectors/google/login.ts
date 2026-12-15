@@ -41,6 +41,8 @@ async function basicScreen(ctx: ActionContext, sso: boolean): Promise<Screen> {
 }
 
 async function screen(ctx: ActionContext, sso: boolean): Promise<Screen> {
+  // Google chains redirects (account chooser, identifier, challenge): read the screen once it loaded.
+  if (!ctx.page.isClosed()) await ctx.page.waitForLoadState("domcontentloaded", { timeout: 5000 }).catch(() => {});
   const known = await basicScreen(ctx, sso);
   if (known !== "unknown") return known;
   const result = await ctx.ai.extract<{ screen: Screen }>(
@@ -89,14 +91,27 @@ async function chooseAccount(ctx: ActionContext): Promise<void> {
   await act(ctx, "Select the account matching %google_email%, or select Use another account if it is not listed; make one selection.");
 }
 
+// Fills a sign-in field with Playwright and presses Enter. False when the field is not shown (the
+// screen moved on, e.g. the email screen was a redirect on the way to the password one).
+async function fillField(ctx: ActionContext, selector: string, input: string): Promise<boolean> {
+  const field = ctx.page.locator(selector).first();
+  if (!(await field.waitFor({ state: "visible", timeout: 5000 }).then(() => true, () => false))) return false;
+  await field.fill(await ctx.input(input));
+  await field.press("Enter");
+  return true;
+}
+
 // Enter the Google account email and continue.
 async function enterEmail(ctx: ActionContext): Promise<void> {
+  if (await fillField(ctx, 'input[type="email"]:visible, input[autocomplete="username"]:visible', "google_email")) return;
+  if (await basicScreen(ctx, true) !== "email") return;
   await act(ctx, "Type %google_email% into the email or phone field.");
   await next(ctx);
 }
 
 // Enter the fallback password and continue.
 async function enterPassword(ctx: ActionContext): Promise<void> {
+  if (await fillField(ctx, 'input[type="password"]:visible, input[autocomplete="current-password"]:visible', "google_password")) return;
   await act(ctx, "Type %google_password% into the password field.");
   await next(ctx);
 }
