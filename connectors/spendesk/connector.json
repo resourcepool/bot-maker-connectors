@@ -1,0 +1,191 @@
+{
+  "$schema": "../../connector.schema.json",
+  "name": "Spendesk",
+  "version": 1,
+  "domains": [
+    "app.spendesk.com",
+    "*.spendesk.com"
+  ],
+  "actions": [
+    "logout"
+  ],
+  "sso": false,
+  "variants": [
+    {
+      "id": "google",
+      "name": "Google",
+      "ssoConnectors": [
+        "google"
+      ],
+      "inputs": [],
+      "flows": {
+        "login": {
+          "checkUrl": "https://app.spendesk.com/app",
+          "signedIn": "The Spendesk app shows its navigation menu and the company's home page, not the Log in page.",
+          "steps": [
+            {
+              "id": "sign-in",
+              "title": "Continue with Google",
+              "detail": "Open the Spendesk Log in page, refuse the optional cookies if the cookie banner shows, then click Continue with Google. The Google sign-in page appears.",
+              "status": "done",
+              "commands": [
+                {
+                  "url": "https://app.spendesk.com/auth/login",
+                  "type": "goto"
+                },
+                {
+                  "type": "act",
+                  "instruction": "Click the Continue with Google button."
+                }
+              ]
+            },
+            {
+              "id": "google-sso",
+              "title": "Sign in with Google",
+              "detail": "The Google SSO connector signs in on the Google page Spendesk opened, its account confirmation included.",
+              "status": "done",
+              "commands": []
+            },
+            {
+              "id": "open-app",
+              "title": "Open the Spendesk app",
+              "detail": "Back on Spendesk, wait for the app to open (a verification code, when asked, is entered by a person). The navigation menu is visible.",
+              "status": "done",
+              "commands": [
+                {
+                  "url": "https://app.spendesk.com/app",
+                  "type": "goto"
+                }
+              ]
+            }
+          ]
+        },
+        "logout": {
+          "checkUrl": "https://app.spendesk.com/app",
+          "signedIn": "",
+          "steps": [
+            {
+              "id": "sign-out",
+              "title": "Sign out of Spendesk",
+              "detail": "Open the user menu (the user's name or avatar in the navigation), then click Log out. The Log in page appears.",
+              "status": "done",
+              "commands": [
+                {
+                  "type": "act",
+                  "instruction": "Click the user's name or avatar in the navigation to open the user menu."
+                },
+                {
+                  "type": "act",
+                  "instruction": "Click Log out in the user menu."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "email",
+      "name": "Email",
+      "ssoConnectors": [],
+      "inputs": [
+        {
+          "name": "spendesk_email",
+          "kind": "secret",
+          "description": "The email address of the Spendesk account."
+        },
+        {
+          "name": "spendesk_password",
+          "kind": "secret",
+          "description": "The Spendesk password of the account."
+        }
+      ],
+      "flows": {
+        "login": {
+          "checkUrl": "https://app.spendesk.com/app",
+          "signedIn": "The Spendesk app shows its navigation menu and the company's home page, not the Log in page.",
+          "steps": [
+            {
+              "id": "sign-in",
+              "title": "Open the Log in page",
+              "detail": "Open the Spendesk Log in page and refuse the optional cookies if the cookie banner shows. The Email and Spendesk password fields are visible.",
+              "status": "done",
+              "commands": [
+                {
+                  "url": "https://app.spendesk.com/auth/login",
+                  "type": "goto"
+                }
+              ]
+            },
+            {
+              "id": "email-password",
+              "title": "Sign in with the email and password",
+              "detail": "Replace the contents of the Email field with %spendesk_email% and of the Spendesk password field with %spendesk_password%, then click the Log in button below them.",
+              "status": "done",
+              "commands": [
+                {
+                  "type": "act",
+                  "instruction": "Replace the contents of the Email field with %spendesk_email%."
+                },
+                {
+                  "type": "act",
+                  "instruction": "Replace the contents of the Spendesk password field with %spendesk_password%."
+                },
+                {
+                  "type": "act",
+                  "instruction": "Click the Log in button below the password field."
+                }
+              ]
+            },
+            {
+              "id": "verification",
+              "title": "Pass the verification if asked",
+              "detail": "When Spendesk asks for a verification code (sent by SMS or email), a person enters it, then the app opens.",
+              "status": "done",
+              "commands": []
+            },
+            {
+              "id": "open-app",
+              "title": "Open the Spendesk app",
+              "detail": "Open the Spendesk app. The navigation menu is visible.",
+              "status": "done",
+              "commands": [
+                {
+                  "url": "https://app.spendesk.com/app",
+                  "type": "goto"
+                }
+              ]
+            }
+          ]
+        },
+        "logout": {
+          "checkUrl": "https://app.spendesk.com/app",
+          "signedIn": "",
+          "steps": [
+            {
+              "id": "sign-out",
+              "title": "Sign out of Spendesk",
+              "detail": "Open the user menu (the user's name or avatar in the navigation), then click Log out. The Log in page appears.",
+              "status": "done",
+              "commands": [
+                {
+                  "type": "act",
+                  "instruction": "Click the user's name or avatar in the navigation to open the user menu."
+                },
+                {
+                  "type": "act",
+                  "instruction": "Click Log out in the user menu."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "look": {
+    "icon": "face",
+    "shape": "blob",
+    "color": "violet"
+  }
+}
