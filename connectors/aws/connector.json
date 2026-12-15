@@ -1,0 +1,151 @@
+{
+  "$schema": "../../connector.schema.json",
+  "name": "AWS",
+  "version": 1,
+  "domains": [
+    "signin.aws.amazon.com",
+    "*.signin.aws.amazon.com",
+    "console.aws.amazon.com",
+    "*.console.aws.amazon.com"
+  ],
+  "actions": [
+    "logout"
+  ],
+  "sso": false,
+  "ssoConnectors": [],
+  "inputs": [
+    {
+      "name": "aws_email",
+      "kind": "secret",
+      "description": "The root user email address of the AWS account."
+    },
+    {
+      "name": "aws_password",
+      "kind": "secret",
+      "description": "The root user password."
+    },
+    {
+      "name": "aws_otp",
+      "kind": "secret",
+      "description": "The root user MFA code of the authenticator app (TOTP field, e.g. a one-time password field of a 1Password item). Without it, a person types it."
+    }
+  ],
+  "flows": {
+    "login": {
+      "checkUrl": "https://console.aws.amazon.com/console/home",
+      "signedIn": "The AWS Management Console home shows its top navigation bar with the account menu.",
+      "steps": [
+        {
+          "id": "sign-in",
+          "title": "Open the AWS sign-in",
+          "detail": "Open the AWS console; it sends to the sign-in. Click Sign in using root user email (or select Root user).",
+          "status": "done",
+          "commands": [
+            {
+              "url": "https://console.aws.amazon.com/console/home",
+              "type": "goto"
+            },
+            {
+              "type": "act",
+              "instruction": "Click Sign in using root user email."
+            }
+          ]
+        },
+        {
+          "id": "email",
+          "title": "Enter the root user email",
+          "detail": "Type %aws_email% in the Root user email address field, then click Next.",
+          "status": "done",
+          "commands": [
+            {
+              "type": "act",
+              "instruction": "Type %aws_email% in the Root user email address field."
+            },
+            {
+              "type": "act",
+              "instruction": "Click Next."
+            }
+          ]
+        },
+        {
+          "id": "security-check",
+          "title": "Pass the security check",
+          "detail": "When AWS shows a security check (the characters of an image), a person solves it.",
+          "status": "done",
+          "commands": []
+        },
+        {
+          "id": "password",
+          "title": "Enter the password",
+          "detail": "Type %aws_password% in the Password field, then click Sign in.",
+          "status": "done",
+          "commands": [
+            {
+              "type": "act",
+              "instruction": "Type %aws_password% in the Password field."
+            },
+            {
+              "type": "act",
+              "instruction": "Click Sign in."
+            }
+          ]
+        },
+        {
+          "id": "mfa",
+          "title": "Enter the MFA code",
+          "detail": "On Multi-factor authentication, type %aws_otp% in the MFA code field, then click Submit.",
+          "status": "done",
+          "commands": [
+            {
+              "type": "act",
+              "instruction": "Type %aws_otp% in the MFA code field."
+            },
+            {
+              "type": "act",
+              "instruction": "Click Submit."
+            }
+          ]
+        },
+        {
+          "id": "open-console",
+          "title": "Open the console",
+          "detail": "Open the AWS console home. Its top navigation bar shows the account menu.",
+          "status": "done",
+          "commands": [
+            {
+              "url": "https://console.aws.amazon.com/console/home",
+              "type": "goto"
+            }
+          ]
+        }
+      ]
+    },
+    "logout": {
+      "checkUrl": "https://console.aws.amazon.com/console/home",
+      "signedIn": "",
+      "steps": [
+        {
+          "id": "sign-out",
+          "title": "Sign out of AWS",
+          "detail": "Open the account menu at the top right of the console, then click Sign out. The console then sends to the sign-in.",
+          "status": "done",
+          "commands": [
+            {
+              "type": "act",
+              "instruction": "Click the account menu at the top right of the AWS console."
+            },
+            {
+              "type": "act",
+              "instruction": "Click Sign out."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "look": {
+    "icon": "face",
+    "shape": "blob",
+    "color": "violet"
+  }
+}
