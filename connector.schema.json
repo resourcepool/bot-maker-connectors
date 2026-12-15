@@ -1,0 +1,728 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "Its JSON Schema, for editors: ../../connector.schema.json.",
+      "type": "string"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "description": "Display name, e.g. Google."
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
+      "description": "Its revision: the version Bot Maker publishes. Raise it with every change of its files; it is never lowered."
+    },
+    "domains": {
+      "minItems": 1,
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Hosts it signs in on, e.g. [\"accounts.google.com\", \"*.google.com\"]. The first one gives its default icon (its favicon)."
+    },
+    "actions": {
+      "default": [],
+      "description": "Its actions besides the Login: \"setup\" (an account's first sign-in, e.g. creating a passkey; setup.ts) and \"logout\" (logout.ts).",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "setup",
+          "logout"
+        ]
+      }
+    },
+    "sso": {
+      "default": false,
+      "description": "Other connectors sign in through it (e.g. Google).",
+      "type": "boolean"
+    },
+    "ssoConnectors": {
+      "default": [],
+      "description": "Folders (in the same repository) of the SSO connectors its sign-in goes through, e.g. [\"google\"].",
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9_-]{0,59}$"
+      }
+    },
+    "inputs": {
+      "default": [],
+      "description": "What each instance fills in: names and descriptions only, never a value nor a secret.",
+      "maxItems": 40,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,39}$",
+            "description": "snake_case, used as %name% in the steps and the code."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "secret",
+              "variable"
+            ],
+            "description": "secret: read from a vault entry; variable: a value saved with each instance."
+          },
+          "description": {
+            "default": "",
+            "description": "What an instance fills in. Never a value.",
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "name",
+          "kind"
+        ]
+      }
+    },
+    "flows": {
+      "description": "The learned flows.",
+      "type": "object",
+      "properties": {
+        "setup": {
+          "description": "The Setup (with the setup action).",
+          "type": "object",
+          "properties": {
+            "steps": {
+              "maxItems": 40,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "detail": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 600
+                  },
+                  "status": {
+                    "default": "todo",
+                    "type": "string",
+                    "enum": [
+                      "todo",
+                      "active",
+                      "done",
+                      "failed"
+                    ]
+                  },
+                  "commands": {
+                    "default": [],
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "enum": [
+                            "goto",
+                            "act",
+                            "extract",
+                            "observe"
+                          ]
+                        },
+                        "url": {
+                          "type": "string",
+                          "maxLength": 2000
+                        },
+                        "instruction": {
+                          "type": "string",
+                          "maxLength": 1000
+                        },
+                        "resolved": {
+                          "maxItems": 5,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "selector": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 2000
+                              },
+                              "description": {
+                                "default": "",
+                                "type": "string",
+                                "maxLength": 500
+                              },
+                              "method": {
+                                "type": "string",
+                                "maxLength": 40
+                              },
+                              "arguments": {
+                                "maxItems": 10,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "maxLength": 2000
+                                }
+                              }
+                            },
+                            "required": [
+                              "selector"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "type"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "title"
+                ]
+              }
+            },
+            "checkUrl": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "signedIn": {
+              "default": "",
+              "type": "string",
+              "maxLength": 300
+            }
+          },
+          "required": [
+            "steps",
+            "checkUrl"
+          ]
+        },
+        "firstLogin": {
+          "description": "The Setup under its former name: use setup.",
+          "type": "object",
+          "properties": {
+            "steps": {
+              "maxItems": 40,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "detail": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 600
+                  },
+                  "status": {
+                    "default": "todo",
+                    "type": "string",
+                    "enum": [
+                      "todo",
+                      "active",
+                      "done",
+                      "failed"
+                    ]
+                  },
+                  "commands": {
+                    "default": [],
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "enum": [
+                            "goto",
+                            "act",
+                            "extract",
+                            "observe"
+                          ]
+                        },
+                        "url": {
+                          "type": "string",
+                          "maxLength": 2000
+                        },
+                        "instruction": {
+                          "type": "string",
+                          "maxLength": 1000
+                        },
+                        "resolved": {
+                          "maxItems": 5,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "selector": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 2000
+                              },
+                              "description": {
+                                "default": "",
+                                "type": "string",
+                                "maxLength": 500
+                              },
+                              "method": {
+                                "type": "string",
+                                "maxLength": 40
+                              },
+                              "arguments": {
+                                "maxItems": 10,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "maxLength": 2000
+                                }
+                              }
+                            },
+                            "required": [
+                              "selector"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "type"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "title"
+                ]
+              }
+            },
+            "checkUrl": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "signedIn": {
+              "default": "",
+              "type": "string",
+              "maxLength": 300
+            }
+          },
+          "required": [
+            "steps",
+            "checkUrl"
+          ]
+        },
+        "login": {
+          "type": "object",
+          "properties": {
+            "steps": {
+              "maxItems": 40,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "detail": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 600
+                  },
+                  "status": {
+                    "default": "todo",
+                    "type": "string",
+                    "enum": [
+                      "todo",
+                      "active",
+                      "done",
+                      "failed"
+                    ]
+                  },
+                  "commands": {
+                    "default": [],
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "enum": [
+                            "goto",
+                            "act",
+                            "extract",
+                            "observe"
+                          ]
+                        },
+                        "url": {
+                          "type": "string",
+                          "maxLength": 2000
+                        },
+                        "instruction": {
+                          "type": "string",
+                          "maxLength": 1000
+                        },
+                        "resolved": {
+                          "maxItems": 5,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "selector": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 2000
+                              },
+                              "description": {
+                                "default": "",
+                                "type": "string",
+                                "maxLength": 500
+                              },
+                              "method": {
+                                "type": "string",
+                                "maxLength": 40
+                              },
+                              "arguments": {
+                                "maxItems": 10,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "maxLength": 2000
+                                }
+                              }
+                            },
+                            "required": [
+                              "selector"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "type"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "title"
+                ]
+              }
+            },
+            "checkUrl": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "signedIn": {
+              "default": "",
+              "type": "string",
+              "maxLength": 300
+            }
+          },
+          "required": [
+            "steps",
+            "checkUrl"
+          ],
+          "description": "The Login (required): its checkUrl is where the session is checked."
+        },
+        "loginNoPasskey": {
+          "description": "The Login without its passkey (the fallback of a connector with a Setup).",
+          "type": "object",
+          "properties": {
+            "steps": {
+              "maxItems": 40,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "detail": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 600
+                  },
+                  "status": {
+                    "default": "todo",
+                    "type": "string",
+                    "enum": [
+                      "todo",
+                      "active",
+                      "done",
+                      "failed"
+                    ]
+                  },
+                  "commands": {
+                    "default": [],
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "enum": [
+                            "goto",
+                            "act",
+                            "extract",
+                            "observe"
+                          ]
+                        },
+                        "url": {
+                          "type": "string",
+                          "maxLength": 2000
+                        },
+                        "instruction": {
+                          "type": "string",
+                          "maxLength": 1000
+                        },
+                        "resolved": {
+                          "maxItems": 5,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "selector": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 2000
+                              },
+                              "description": {
+                                "default": "",
+                                "type": "string",
+                                "maxLength": 500
+                              },
+                              "method": {
+                                "type": "string",
+                                "maxLength": 40
+                              },
+                              "arguments": {
+                                "maxItems": 10,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "maxLength": 2000
+                                }
+                              }
+                            },
+                            "required": [
+                              "selector"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "type"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "title"
+                ]
+              }
+            },
+            "checkUrl": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "signedIn": {
+              "default": "",
+              "type": "string",
+              "maxLength": 300
+            }
+          },
+          "required": [
+            "steps",
+            "checkUrl"
+          ]
+        },
+        "logout": {
+          "description": "The Logout (with the logout action).",
+          "type": "object",
+          "properties": {
+            "steps": {
+              "maxItems": 40,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "detail": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 600
+                  },
+                  "status": {
+                    "default": "todo",
+                    "type": "string",
+                    "enum": [
+                      "todo",
+                      "active",
+                      "done",
+                      "failed"
+                    ]
+                  },
+                  "commands": {
+                    "default": [],
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "enum": [
+                            "goto",
+                            "act",
+                            "extract",
+                            "observe"
+                          ]
+                        },
+                        "url": {
+                          "type": "string",
+                          "maxLength": 2000
+                        },
+                        "instruction": {
+                          "type": "string",
+                          "maxLength": 1000
+                        },
+                        "resolved": {
+                          "maxItems": 5,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "selector": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 2000
+                              },
+                              "description": {
+                                "default": "",
+                                "type": "string",
+                                "maxLength": 500
+                              },
+                              "method": {
+                                "type": "string",
+                                "maxLength": 40
+                              },
+                              "arguments": {
+                                "maxItems": 10,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "maxLength": 2000
+                                }
+                              }
+                            },
+                            "required": [
+                              "selector"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "type"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "title"
+                ]
+              }
+            },
+            "checkUrl": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "signedIn": {
+              "default": "",
+              "type": "string",
+              "maxLength": 300
+            }
+          },
+          "required": [
+            "steps",
+            "checkUrl"
+          ]
+        }
+      },
+      "required": [
+        "login"
+      ]
+    },
+    "look": {
+      "description": "Its avatar when it has no icon (icon.png, or the favicon of its first domain).",
+      "type": "object",
+      "properties": {
+        "icon": {
+          "type": "string"
+        },
+        "shape": {
+          "type": "string"
+        },
+        "color": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "required": [
+    "name",
+    "version",
+    "domains"
+  ],
+  "description": "connector.json: an Auth Connector of a Bot Maker connector repository (connectors/<folder>/connector.json, next to login.ts, setup.ts, logout.ts, README.md and icon.png).",
+  "title": "Bot Maker connector"
+}

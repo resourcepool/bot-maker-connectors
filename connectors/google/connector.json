@@ -1,5 +1,7 @@
 {
+  "$schema": "../../connector.schema.json",
   "name": "Google",
+  "version": 3,
   "domains": [
     "accounts.google.com",
     "*.google.com"
