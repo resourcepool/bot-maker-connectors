@@ -235,21 +235,31 @@ async function readPasskeys(ctx: ActionContext): Promise<Passkey[]> {
 // Records existing entries and creates a passkey on this device.
 async function createPasskey(ctx: ActionContext): Promise<Passkey[]> {
   const before = await readPasskeys(ctx);
-  await act(ctx, "Click the primary Create a passkey button under creating a passkey on this device.");
-  const confirmation = await ctx.ai.extract<{ created: boolean; needs_person: boolean }>(
-    "Determine whether Google confirms that the new passkey was created, or whether an error or a person-only action is blocking creation.",
-    { type: "object", properties: { created: { type: "boolean" }, needs_person: { type: "boolean" } }, required: ["created", "needs_person"] }
-  );
-  if (!confirmation.created) {
-    if (confirmation.needs_person) {
+  await act(ctx, "Click the primary Create a passkey button on the passkeys page (not Use a security key).");
+  let askedPerson = false;
+  for (let i = 0; i < 10; i++) {
+    const { state } = await creationState(ctx);
+    if (state === "created") return before;
+    if (state === "intro") {
+      // Google first explains passkeys in a dialog: its own Create a passkey button starts the creation.
+      await act(ctx, "In the Create a passkey for your Google Account dialog, click its Create a passkey button (not Cancel, not Use another device).");
+    } else if (state === "blocked") {
+      if (askedPerson) break;
+      askedPerson = true;
       await ctx.human("Complete passkey creation or resolve the displayed error, then leave the creation confirmation open.");
-      const check = await ctx.ai.extract<{ created: boolean }>("Is the passkey creation confirmation visible?", { type: "object", properties: { created: { type: "boolean" } }, required: ["created"] });
-      if (!check.created) throw new Error("Create passkey: creation was not confirmed.");
     } else {
-      throw new Error("Create passkey: creation was not confirmed.");
+      await ctx.page.waitForTimeout(2000);
     }
   }
-  return before;
+  throw new Error("Create passkey: creation was not confirmed.");
+}
+
+// Where the passkey creation stands: its introduction dialog, in progress, confirmed, or blocked.
+async function creationState(ctx: ActionContext): Promise<{ state: "intro" | "pending" | "created" | "blocked" }> {
+  return ctx.ai.extract<{ state: "intro" | "pending" | "created" | "blocked" }>(
+    "Classify the passkey creation: intro (a dialog explaining passkeys still offers its Create a passkey button), pending (creation is in progress or loading), created (Google confirms the new passkey was created), or blocked (an error or an action only a person can do prevents creation).",
+    { type: "object", properties: { state: { type: "string", enum: ["intro", "pending", "created", "blocked"] } }, required: ["state"] }
+  );
 }
 
 // Dismisses the confirmation and renames the newly created unused passkey.

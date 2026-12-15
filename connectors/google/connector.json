@@ -1,7 +1,7 @@
 {
   "$schema": "../../connector.schema.json",
   "name": "Google",
-  "version": 3,
+  "version": 4,
   "domains": [
     "accounts.google.com",
     "*.google.com"
@@ -169,12 +169,16 @@
         {
           "id": "create-passkey",
           "title": "Create a passkey",
-          "detail": "Under Create a passkey on this device, click the primary Create a passkey button. Google confirms that the new passkey was created.",
+          "detail": "Click the primary Create a passkey button of the passkeys page. Google first shows a Create a passkey for your Google Account dialog: click its own Create a passkey button (not Cancel, not Use another device). Google then confirms that the new passkey was created.",
           "status": "done",
           "commands": [
             {
               "type": "act",
-              "instruction": "Click the primary Create a passkey button under Create a passkey on this device."
+              "instruction": "Click the primary Create a passkey button on the passkeys page (not Use a security key)."
+            },
+            {
+              "type": "act",
+              "instruction": "In the Create a passkey for your Google Account dialog, click its Create a passkey button (not Cancel, not Use another device)."
             },
             {
               "type": "observe",
