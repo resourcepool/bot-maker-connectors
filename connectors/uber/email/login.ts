@@ -37,6 +37,8 @@ async function screen(ctx: ActionContext): Promise<Screen> {
   if (is_signed_in_url(ctx.page.url())) return { state: "signed_in", description: "The rider page is open." };
   if (await visible(ctx, CHALLENGE, 500)) return { state: "challenge", description: "A captcha is shown." };
   if (await visible(ctx, CODE_FIELD, 500)) return { state: "code", description: "The code fields are shown." };
+  if (await visible(ctx, TOTP_FIELD, 500)) return { state: "totp", description: "The Authenticator code fields are shown." };
+  if (await visible(ctx, 'input#PASSWORD:visible, input[autocomplete="current-password"]:visible', 500)) return { state: "password", description: "The password field is shown." };
   return ctx.ai.extract<Screen>(
     "Classify this Uber sign-in screen: code if it asks for a code sent by e-mail; totp if it asks for a code from an authenticator or security app; choose if it asks how to receive a code (e.g. by SMS or by e-mail) or offers other ways to sign in; password if it asks for a password; challenge if a person must solve a captcha, a puzzle or confirm an identity check; signed_in if the account is signed in; other otherwise. Describe the screen briefly without personal information.",
     {

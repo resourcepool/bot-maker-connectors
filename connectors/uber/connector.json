@@ -1,7 +1,7 @@
 {
   "$schema": "../../connector.schema.json",
   "name": "Uber",
-  "version": 5,
+  "version": 6,
   "domains": [
     "uber.com",
     "auth.uber.com",
