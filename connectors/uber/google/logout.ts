@@ -34,6 +34,9 @@ async function sign_out(ctx: ActionContext): Promise<void> {
     const r = await ctx.ai.act("Click Sign out (Se déconnecter) in the account menu.");
     if (!r.success) throw new Error(`Sign out of Uber: could not click Sign out: ${r.message}`);
   }
+  // Uber asks to confirm ("Voulez-vous vous déconnecter ?").
+  const confirm = ctx.page.getByRole("button", { name: /^(Confirmer la déconnexion|Confirm sign out|Confirm log ?out|Sign out|Log out)$/i }).last();
+  if (await confirm.waitFor({ state: "visible", timeout: 5000 }).then(() => true, () => false)) await confirm.click();
   await ctx.page.waitForTimeout(3000);
 }
 

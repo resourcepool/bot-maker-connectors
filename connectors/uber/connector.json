@@ -1,7 +1,7 @@
 {
   "$schema": "../../connector.schema.json",
   "name": "Uber",
-  "version": 2,
+  "version": 3,
   "domains": [
     "uber.com",
     "auth.uber.com",
@@ -75,7 +75,7 @@
             {
               "id": "sign-out",
               "title": "Sign out of Uber",
-              "detail": "Open the account menu at the top right, then click Sign out. The Uber sign-in page or home page appears.",
+              "detail": "Open the profile menu at the top right, click Se déconnecter (Sign out), then Confirmer la déconnexion. The rider page no longer opens.",
               "status": "done",
               "commands": [
                 {
@@ -85,6 +85,10 @@
                 {
                   "type": "act",
                   "instruction": "Click Sign out in the account menu."
+                },
+                {
+                  "type": "act",
+                  "instruction": "Click Confirm sign out in the confirmation dialog."
                 }
               ]
             }
@@ -173,7 +177,7 @@
             {
               "id": "sign-out",
               "title": "Sign out of Uber",
-              "detail": "Open the account menu at the top right, then click Sign out. The Uber sign-in page or home page appears.",
+              "detail": "Open the profile menu at the top right, click Se déconnecter (Sign out), then Confirmer la déconnexion. The rider page no longer opens.",
               "status": "done",
               "commands": [
                 {
@@ -183,6 +187,10 @@
                 {
                   "type": "act",
                   "instruction": "Click Sign out in the account menu."
+                },
+                {
+                  "type": "act",
+                  "instruction": "Click Confirm sign out in the confirmation dialog."
                 }
               ]
             }

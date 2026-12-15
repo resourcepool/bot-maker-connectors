@@ -24,4 +24,4 @@ Signs in to [Uber](https://riders.uber.com/) (the rider account).
 
 ## Logout
 
-Opens the account menu (top right), clicks Sign out and checks that the trips page no longer opens.
+Opens the profile menu (top right), clicks Se déconnecter (Sign out), confirms in Uber's dialog and checks that the trips page no longer opens.
