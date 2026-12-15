@@ -131,6 +131,7 @@ async function enterCode(ctx: ActionContext): Promise<void> {
   for (let attempt = 0; attempt < 3; attempt++) {
     await ctx.page.waitForTimeout(wait);
     wait = 65000;
+    if (!(await visible(ctx, CODE, 500))) return;
     const readAt = Date.now();
     let code = "";
     try {
@@ -149,8 +150,9 @@ async function enterCode(ctx: ActionContext): Promise<void> {
     await field.pressSequentially(code, { delay: 60 });
     // The code form has no button: Enter submits it.
     await field.press("Enter");
-    const screen = await nextScreen(ctx, 10000);
-    if (screen !== "code") return;
+    // Accepted, the code field goes (the account, or the next screen, opens).
+    const gone = await ctx.page.locator(CODE).first().waitFor({ state: "hidden", timeout: 15000 }).then(() => true, () => false);
+    if (gone) return;
     wait = Math.max(5000, 65000 - (Date.now() - readAt));
   }
   await ctx.human("Type the code Airbnb sent (by e-mail or SMS) in the code field, then resume.");

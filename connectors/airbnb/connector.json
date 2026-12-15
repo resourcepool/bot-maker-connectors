@@ -1,7 +1,7 @@
 {
   "$schema": "../../connector.schema.json",
   "name": "Airbnb",
-  "version": 5,
+  "version": 6,
   "domains": [
     "www.airbnb.com",
     "airbnb.com",
