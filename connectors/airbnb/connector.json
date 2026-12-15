@@ -1,7 +1,7 @@
 {
   "$schema": "../../connector.schema.json",
   "name": "Airbnb",
-  "version": 2,
+  "version": 3,
   "domains": [
     "www.airbnb.com",
     "airbnb.com",
@@ -89,12 +89,12 @@
             {
               "id": "code",
               "title": "Enter the e-mailed code",
-              "detail": "When Airbnb shows Confirm it’s you with a code field, wait for its e-mail, then type %airbnb_code% (the code it e-mailed) in it; a code that is not accepted is read again a minute later. Without the code, or on a captcha, a person does it.",
+              "detail": "When Airbnb shows Confirm it’s you with a code field, wait for its e-mail, then type %airbnb_code% (the code it e-mailed) in it and press Enter (the form has no button); a code that is not accepted is read again a minute later. Without the code, or on a captcha, a person does it.",
               "status": "done",
               "commands": [
                 {
                   "type": "act",
-                  "instruction": "Type %airbnb_code% in the One Time Code field."
+                  "instruction": "Type %airbnb_code% in the One Time Code field, then press Enter."
                 }
               ]
             },

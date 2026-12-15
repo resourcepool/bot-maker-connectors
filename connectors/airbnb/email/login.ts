@@ -125,6 +125,8 @@ async function enterCode(ctx: ActionContext): Promise<void> {
     const field = ctx.page.locator(CODE).first();
     await field.fill("");
     await field.pressSequentially(code, { delay: 60 });
+    // The code form has no button: Enter submits it.
+    await field.press("Enter");
     const screen = await nextScreen(ctx, 10000);
     if (screen !== "code") return;
     wait = Math.max(5000, 65000 - (Date.now() - readAt));
