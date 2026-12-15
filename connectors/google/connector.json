@@ -32,7 +32,7 @@
     }
   ],
   "flows": {
-    "firstLogin": {
+    "setup": {
       "checkUrl": "https://myaccount.google.com/security",
       "signedIn": "Google Account security settings with the account’s sign-in methods.",
       "steps": [
@@ -55,39 +55,39 @@
         {
           "id": "email",
           "title": "Enter the Google email",
-          "detail": "Type %google_email% into the Adresse e-mail ou téléphone field and click Suivant. Google prompts for a passkey.",
+          "detail": "Type %google_email% into the Email or phone field and click Next. Google prompts for a passkey.",
           "status": "done",
           "commands": [
             {
               "type": "act",
-              "instruction": "Type %google_email% into the Adresse e-mail ou téléphone field."
+              "instruction": "Type %google_email% into the Email or phone field."
             },
             {
               "type": "act",
-              "instruction": "Click Suivant."
+              "instruction": "Click Next."
             }
           ]
         },
         {
           "id": "alternate-method",
           "title": "Choose password sign-in",
-          "detail": "Click Essayer une autre méthode, then click Saisissez votre mot de passe. The password field appears.",
+          "detail": "Click Try another way, then click Enter your password. The password field appears.",
           "status": "done",
           "commands": [
             {
               "type": "act",
-              "instruction": "Click Essayer une autre méthode."
+              "instruction": "Click Try another way."
             },
             {
               "type": "act",
-              "instruction": "Click Saisissez votre mot de passe."
+              "instruction": "Click Enter your password."
             }
           ]
         },
         {
           "id": "password",
           "title": "Enter the password",
-          "detail": "Type %google_password% into the password field and click Suivant. Google requests two-step verification.",
+          "detail": "Type %google_password% into the password field and click Next. Google requests two-step verification.",
           "status": "done",
           "commands": [
             {
@@ -96,19 +96,19 @@
             },
             {
               "type": "act",
-              "instruction": "Click Suivant."
+              "instruction": "Click Next."
             }
           ]
         },
         {
           "id": "authenticator",
           "title": "Verify with Authenticator",
-          "detail": "Click Obtenir un code de validation depuis l'application Google Authenticator. Type %google_otp% into the verification code field and click Suivant. Google opens the account.",
+          "detail": "Click Get a verification code from the Google Authenticator app. Type %google_otp% into the verification code field and click Next. Google opens the account.",
           "status": "done",
           "commands": [
             {
               "type": "act",
-              "instruction": "Click Obtenir un code de validation depuis l'application Google Authenticator."
+              "instruction": "Click Get a verification code from the Google Authenticator app."
             },
             {
               "type": "act",
@@ -116,14 +116,14 @@
             },
             {
               "type": "act",
-              "instruction": "Click Suivant."
+              "instruction": "Click Next."
             }
           ]
         },
         {
           "id": "passkey-settings",
           "title": "Open passkey settings",
-          "detail": "Open https://myaccount.google.com/security and click Clés d'accès et clés de sécurité. Google requests another identity check.",
+          "detail": "Open https://myaccount.google.com/security and click Passkeys and security keys. Google requests another identity check.",
           "status": "done",
           "commands": [
             {
@@ -132,7 +132,7 @@
             },
             {
               "type": "act",
-              "instruction": "Click Clés d'accès et clés de sécurité."
+              "instruction": "Click Passkeys and security keys."
             },
             {
               "type": "observe",
@@ -143,16 +143,16 @@
         {
           "id": "passkey-verification",
           "title": "Verify identity again",
-          "detail": "Click Autres méthodes de validation, then click Obtenir un code de validation depuis l'application Google Authenticator. Type %google_otp% into the verification code field and click Suivant. Google accepts the verification and opens the passkey settings.",
+          "detail": "Click Try another way, then click Get a verification code from the Google Authenticator app. Type %google_otp% into the verification code field and click Next. Google accepts the verification and opens the passkey settings.",
           "status": "done",
           "commands": [
             {
               "type": "act",
-              "instruction": "Click Autres méthodes de validation."
+              "instruction": "Click Try another way."
             },
             {
               "type": "act",
-              "instruction": "Click Obtenir un code de validation depuis l'application Google Authenticator."
+              "instruction": "Click Get a verification code from the Google Authenticator app."
             },
             {
               "type": "act",
@@ -160,19 +160,19 @@
             },
             {
               "type": "act",
-              "instruction": "Click Suivant."
+              "instruction": "Click Next."
             }
           ]
         },
         {
           "id": "create-passkey",
           "title": "Create a passkey",
-          "detail": "Under Créer une clé d'accès sur cet appareil, click the primary Créer une clé d'accès button. Google confirms that the new passkey was created.",
+          "detail": "Under Create a passkey on this device, click the primary Create a passkey button. Google confirms that the new passkey was created.",
           "status": "done",
           "commands": [
             {
               "type": "act",
-              "instruction": "Click the primary Créer une clé d'accès button under Créer une clé d'accès sur cet appareil."
+              "instruction": "Click the primary Create a passkey button under Create a passkey on this device."
             },
             {
               "type": "observe",
@@ -183,20 +183,20 @@
         {
           "id": "rename-passkey",
           "title": "Rename the new passkey",
-          "detail": "Click Fermer la boîte de dialogue d'enregistrement de clés d'accès. Click the pencil edit button beside the newly created, unused Clé d'accès entry at the bottom of VOS APPAREILS, not either existing BotMaker entry. In the rename dialog, replace the entire contents of the passkey name field with %google_passkey_name%, then click Enregistrer.",
+          "detail": "Close the passkey registration dialog. Click the pencil edit button beside the newly created, unused passkey entry at the bottom of Your devices, not an older existing entry. In the rename dialog, replace the entire contents of the passkey name field with %google_passkey_name%, then click Save.",
           "status": "done",
           "commands": [
             {
               "type": "act",
-              "instruction": "Click the button labeled Fermer la boîte de dialogue d'enregistrement de clés d'accès."
+              "instruction": "Close the passkey registration dialog."
             },
             {
               "type": "act",
-              "instruction": "Click the pencil edit button beside the newly created, unused Clé d'accès entry at the bottom of VOS APPAREILS, not either existing BotMaker entry."
+              "instruction": "Click the pencil edit button beside the newly created, unused passkey entry at the bottom of Your devices, not an older existing entry."
             },
             {
               "type": "observe",
-              "instruction": "Identify the editable passkey name field and Enregistrer button in the rename dialog."
+              "instruction": "Identify the editable passkey name field and Save button in the rename dialog."
             },
             {
               "type": "act",
@@ -204,19 +204,19 @@
             },
             {
               "type": "act",
-              "instruction": "Click Enregistrer in the passkey rename dialog."
+              "instruction": "Click Save in the passkey rename dialog."
             }
           ]
         },
         {
           "id": "verify-passkey",
           "title": "Verify the rename",
-          "detail": "Check that the newest unused passkey is named %google_passkey_name% and that both older BotMaker entries, 1Password and OnePlus Nord 5 remain unchanged.",
+          "detail": "Check that the newest unused passkey is named %google_passkey_name% and that every older passkey entry remains unchanged.",
           "status": "done",
           "commands": [
             {
               "type": "observe",
-              "instruction": "Verify that the newest unused passkey is named %google_passkey_name% and that both older BotMaker entries, 1Password and OnePlus Nord 5 remain unchanged."
+              "instruction": "Verify that the newest unused passkey is named %google_passkey_name% and that every older passkey entry remains unchanged."
             }
           ]
         }
@@ -247,7 +247,7 @@
         {
           "id": "sign-in",
           "title": "Enter the Google email",
-          "detail": "Open https://accounts.google.com/. Type %google_email% into the Adresse e-mail ou téléphone field, then click Suivant. Google asks for the password.",
+          "detail": "Open https://accounts.google.com/. Type %google_email% into the Email or phone field, then click Next. Google asks for the password.",
           "status": "done",
           "commands": [
             {
@@ -256,50 +256,50 @@
             },
             {
               "type": "act",
-              "instruction": "Type %google_email% into the Adresse e-mail ou téléphone field."
+              "instruction": "Type %google_email% into the Email or phone field."
             },
             {
               "type": "act",
-              "instruction": "Click Suivant."
+              "instruction": "Click Next."
             }
           ]
         },
         {
           "id": "password",
           "title": "Enter the password",
-          "detail": "Type %google_password% into the Saisissez votre mot de passe field, then click Suivant. Google offers a passkey for two-step verification.",
+          "detail": "Type %google_password% into the Enter your password field, then click Next. Google offers a passkey for two-step verification.",
           "status": "done",
           "commands": [
             {
               "type": "act",
-              "instruction": "Type %google_password% into the Saisissez votre mot de passe field."
+              "instruction": "Type %google_password% into the Enter your password field."
             },
             {
               "type": "act",
-              "instruction": "Click Suivant."
+              "instruction": "Click Next."
             }
           ]
         },
         {
           "id": "alternative-method",
           "title": "Choose Google Authenticator",
-          "detail": "Click Essayer une autre méthode, then click Obtenir un code de validation depuis l'application Google Authenticator. Google presents the verification code field.",
+          "detail": "Click Try another way, then click Get a verification code from the Google Authenticator app. Google presents the verification code field.",
           "status": "done",
           "commands": [
             {
               "type": "act",
-              "instruction": "Click Essayer une autre méthode."
+              "instruction": "Click Try another way."
             },
             {
               "type": "act",
-              "instruction": "Click Obtenir un code de validation depuis l'application Google Authenticator."
+              "instruction": "Click Get a verification code from the Google Authenticator app."
             }
           ]
         },
         {
           "id": "authenticator",
           "title": "Enter the Authenticator code",
-          "detail": "Type %google_otp% into the verification code field, then click Suivant. Sign-in succeeds and the Google Account home page appears.",
+          "detail": "Type %google_otp% into the verification code field, then click Next. Sign-in succeeds and the Google Account home page appears.",
           "status": "done",
           "commands": [
             {
@@ -308,7 +308,7 @@
             },
             {
               "type": "act",
-              "instruction": "Click Suivant."
+              "instruction": "Click Next."
             }
           ]
         }
