@@ -81,16 +81,27 @@ async function signInWithEmail(ctx: ActionContext): Promise<void> {
     await password.press("Enter");
   }
   await Promise.race([
-    ctx.page.waitForURL(url => isAppUrl(url.toString()), { timeout: 15000 }).catch(() => {}),
+    ctx.page.waitForURL(url => isAppUrl(url.toString()) || isVerificationUrl(url.toString()), { timeout: 15000 }).catch(() => {}),
     ctx.page.locator(`${CODE_FIELDS}, ${CHALLENGE}`).first().waitFor({ state: "visible", timeout: 15000 }).catch(() => {}),
   ]);
 }
 
-// A verification code (SMS or email) or a captcha: a person passes it.
+// Spendesk's identity check (SCA): /auth/login/sca asks to approve the sign-in in the Spendesk
+// mobile app (or another method: a code).
+function isVerificationUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.hostname === "app.spendesk.com" && /^\/auth\/login\/.+/.test(url.pathname);
+  } catch {
+    return false;
+  }
+}
+
+// The identity check, a verification code or a captcha: a person passes it.
 async function passVerification(ctx: ActionContext): Promise<void> {
-  for (let i = 0; i < 2 && !isAppUrl(ctx.page.url()); i++) {
-    if (!(await visible(ctx, `${CODE_FIELDS}, ${CHALLENGE}`, 1000))) break;
-    await ctx.human("Enter the Spendesk verification code (or solve the captcha) in the browser, then resume.");
+  for (let i = 0; i < 3 && !isAppUrl(ctx.page.url()); i++) {
+    if (!isVerificationUrl(ctx.page.url()) && !(await visible(ctx, `${CODE_FIELDS}, ${CHALLENGE}`, 1000))) break;
+    await ctx.human("Confirm your identity for Spendesk: approve the sign-in in the Spendesk mobile app (or use another method and enter its code), then resume.");
     await ctx.page.waitForURL(url => isAppUrl(url.toString()), { timeout: 15000 }).catch(() => {});
   }
 }
@@ -113,7 +124,7 @@ export default async function signIn(ctx: ActionContext): Promise<void> {
   await openLoginPage(ctx);
   ctx.step("Sign in with the email and password");
   await signInWithEmail(ctx);
-  ctx.step("Pass the verification if asked");
+  ctx.step("Confirm the identity if asked");
   await passVerification(ctx);
   ctx.step("Open the Spendesk app");
   await openApp(ctx);

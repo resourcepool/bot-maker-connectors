@@ -68,15 +68,26 @@ async function signInWithGoogle(ctx: ActionContext): Promise<void> {
   await ctx.sso("google");
 }
 
-// Back on Spendesk: wait for the app; a code or a captcha is left to a person.
+// Spendesk's identity check (SCA): /auth/login/sca asks to approve the sign-in in the Spendesk
+// mobile app (or another method: a code); a code field or a captcha too.
+async function onVerification(ctx: ActionContext): Promise<boolean> {
+  try {
+    const url = new URL(ctx.page.url());
+    if (url.hostname === "app.spendesk.com" && /^\/auth\/login\/.+/.test(url.pathname)) return true;
+  } catch {}
+  return await visible(ctx, CODE_FIELDS, 500) || await visible(ctx, CHALLENGE, 500);
+}
+
+// Back on Spendesk: wait for the app; its identity check is left to a person.
 async function openApp(ctx: ActionContext): Promise<void> {
-  const end = Date.now() + 45000;
-  let asked = false;
+  let end = Date.now() + 45000;
+  let asked = 0;
   while (Date.now() < end) {
     if (isAppUrl(ctx.page.url()) && await sessionActiveOnPage(ctx)) return;
-    if (!asked && (await visible(ctx, CODE_FIELDS, 500) || await visible(ctx, CHALLENGE, 500))) {
-      asked = true;
-      await ctx.human("Enter the Spendesk verification code (or solve the captcha) in the browser, then resume.");
+    if (asked < 3 && await onVerification(ctx)) {
+      asked++;
+      await ctx.human("Confirm your identity for Spendesk: approve the sign-in in the Spendesk mobile app (or use another method and enter its code), then resume.");
+      end = Date.now() + 30000;
       continue;
     }
     await ctx.page.waitForTimeout(1000);

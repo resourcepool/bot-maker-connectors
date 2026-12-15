@@ -1,7 +1,7 @@
 {
   "$schema": "../../connector.schema.json",
   "name": "Spendesk",
-  "version": 1,
+  "version": 2,
   "domains": [
     "app.spendesk.com",
     "*.spendesk.com"
@@ -49,7 +49,7 @@
             {
               "id": "open-app",
               "title": "Open the Spendesk app",
-              "detail": "Back on Spendesk, wait for the app to open (a verification code, when asked, is entered by a person). The navigation menu is visible.",
+              "detail": "Back on Spendesk, wait for the app to open. When Spendesk asks to confirm the identity (approve the sign-in in the Spendesk mobile app, or another method with a code), a person does it. The navigation menu is visible.",
               "status": "done",
               "commands": [
                 {
@@ -139,8 +139,8 @@
             },
             {
               "id": "verification",
-              "title": "Pass the verification if asked",
-              "detail": "When Spendesk asks for a verification code (sent by SMS or email), a person enters it, then the app opens.",
+              "title": "Confirm the identity if asked",
+              "detail": "When Spendesk asks to confirm the identity (approve the sign-in in the Spendesk mobile app, or another method with a code), a person does it, then the app opens.",
               "status": "done",
               "commands": []
             },

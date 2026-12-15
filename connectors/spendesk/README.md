@@ -19,7 +19,7 @@ Microsoft and company SSO sign-ins are not covered yet.
 - The Login opens https://app.spendesk.com/auth/login and refuses the optional cookies when the cookie banner shows.
 - Google: it clicks Continue with Google; the Google connector signs in on the Google page, then Spendesk opens the app.
 - Email: it fills the Email and Spendesk password fields and submits the form.
-- A verification code (SMS or email) or a captcha pauses the run for a person. API runs fail at that point; run the sign-in once from the app.
+- Spendesk's identity check (approve the sign-in in the Spendesk mobile app, or another method with a code) or a captcha pauses the run for a person. API runs fail at that point; run the sign-in once from the app.
 - The session is checked on https://app.spendesk.com/app: a redirect to `/auth/login` means signed out. The browser profile keeps the session, so later runs usually skip the sign-in.
 
 ## Logout
