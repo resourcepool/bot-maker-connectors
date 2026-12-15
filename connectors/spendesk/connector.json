@@ -1,7 +1,7 @@
 {
   "$schema": "../../connector.schema.json",
   "name": "Spendesk",
-  "version": 2,
+  "version": 3,
   "domains": [
     "app.spendesk.com",
     "*.spendesk.com"
@@ -17,7 +17,13 @@
       "ssoConnectors": [
         "google"
       ],
-      "inputs": [],
+      "inputs": [
+        {
+          "name": "spendesk_otp",
+          "kind": "secret",
+          "description": "The authenticator app code (TOTP field, e.g. a one-time password field of a 1Password item) of the Spendesk account, for its identity check. Without it, a person confirms the sign-in."
+        }
+      ],
       "flows": {
         "login": {
           "checkUrl": "https://app.spendesk.com/app",
@@ -47,9 +53,29 @@
               "commands": []
             },
             {
+              "id": "identity-check",
+              "title": "Enter the authenticator code",
+              "detail": "When Spendesk asks to confirm the identity, click Use an alternative authentication method, select Authentication app, click Continue, type %spendesk_otp% in the 6 code fields, then click Continue. Without a code, a person confirms the sign-in (in the Spendesk mobile app, or with another method).",
+              "status": "done",
+              "commands": [
+                {
+                  "type": "act",
+                  "instruction": "Click Use an alternative authentication method."
+                },
+                {
+                  "type": "act",
+                  "instruction": "Select Authentication app, then click Continue."
+                },
+                {
+                  "type": "act",
+                  "instruction": "Type %spendesk_otp% in the 6 code fields, then click Continue."
+                }
+              ]
+            },
+            {
               "id": "open-app",
               "title": "Open the Spendesk app",
-              "detail": "Back on Spendesk, wait for the app to open. When Spendesk asks to confirm the identity (approve the sign-in in the Spendesk mobile app, or another method with a code), a person does it. The navigation menu is visible.",
+              "detail": "Open the Spendesk app. The navigation menu is visible.",
               "status": "done",
               "commands": [
                 {
@@ -98,6 +124,11 @@
           "name": "spendesk_password",
           "kind": "secret",
           "description": "The Spendesk password of the account."
+        },
+        {
+          "name": "spendesk_otp",
+          "kind": "secret",
+          "description": "The authenticator app code (TOTP field, e.g. a one-time password field of a 1Password item) of the Spendesk account, for its identity check. Without it, a person confirms the sign-in."
         }
       ],
       "flows": {
@@ -140,9 +171,22 @@
             {
               "id": "verification",
               "title": "Confirm the identity if asked",
-              "detail": "When Spendesk asks to confirm the identity (approve the sign-in in the Spendesk mobile app, or another method with a code), a person does it, then the app opens.",
+              "detail": "When Spendesk asks to confirm the identity, click Use an alternative authentication method, select Authentication app, click Continue, type %spendesk_otp% in the 6 code fields, then click Continue. Without a code, a person confirms the sign-in (in the Spendesk mobile app, or with another method).",
               "status": "done",
-              "commands": []
+              "commands": [
+                {
+                  "type": "act",
+                  "instruction": "Click Use an alternative authentication method."
+                },
+                {
+                  "type": "act",
+                  "instruction": "Select Authentication app, then click Continue."
+                },
+                {
+                  "type": "act",
+                  "instruction": "Type %spendesk_otp% in the 6 code fields, then click Continue."
+                }
+              ]
             },
             {
               "id": "open-app",

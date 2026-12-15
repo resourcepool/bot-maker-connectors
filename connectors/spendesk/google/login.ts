@@ -68,6 +68,71 @@ async function signInWithGoogle(ctx: ActionContext): Promise<void> {
   await ctx.sso("google");
 }
 
+const TOTP_FIELDS = 'input[maxlength="1"]:visible';
+
+function onScaPage(ctx: ActionContext): boolean {
+  try {
+    const url = new URL(ctx.page.url());
+    return url.hostname === "app.spendesk.com" && /^\/auth\/login\/.+/.test(url.pathname);
+  } catch {
+    return false;
+  }
+}
+
+// Spendesk's identity check (SCA) with the authenticator app: "Use an alternative authentication
+// method", "Authentication app", Continue, then the 6-digit code (%spendesk_otp%, read when typed)
+// in its 6 fields, then Continue. False when the instance has no code (a person does it).
+async function enterAuthenticatorCode(ctx: ActionContext): Promise<boolean> {
+  let code = "";
+  try {
+    code = (await ctx.input("spendesk_otp")).replace(/\D/g, "");
+  } catch {
+    code = "";
+  }
+  if (code.length !== 6) return false;
+
+  if (!(await visible(ctx, TOTP_FIELDS, 500))) {
+    const totp = ctx.page.locator('input[name="authenticationFactorType"][value="TOTP"]');
+    if (!(await totp.isVisible().catch(() => false))) {
+      const other = ctx.page.getByRole("button", { name: /alternati|another|autre/i }).first();
+      if (await other.isVisible().catch(() => false)) await other.click();
+      else {
+        const r = await ctx.ai.act("Click Use an alternative authentication method.");
+        if (!r.success) throw new Error(`Enter the authenticator code: ${r.message}`);
+      }
+      await totp.waitFor({ state: "visible", timeout: 10000 }).catch(() => {});
+    }
+    if (await totp.isVisible().catch(() => false)) {
+      await totp.check({ force: true });
+    } else {
+      const r = await ctx.ai.act("Select Authentication app as the authentication method.");
+      if (!r.success) throw new Error(`Enter the authenticator code: ${r.message}`);
+    }
+    await ctx.page.locator('button[data-variant="primaryBrand"]:not([disabled]):visible').last().click({ timeout: 5000 });
+    if (!(await visible(ctx, TOTP_FIELDS, 10000))) throw new Error("Enter the authenticator code: the code fields did not show.");
+    // The code changes every 30 s: read it again now that the fields are shown.
+    code = (await ctx.input("spendesk_otp")).replace(/\D/g, "");
+  }
+
+  const fields = ctx.page.locator(TOTP_FIELDS);
+  await fields.first().click();
+  await ctx.page.keyboard.type(code, { delay: 80 });
+  const typed = (await fields.evaluateAll(els => els.map(e => (e as HTMLInputElement).value).join(""))).replace(/\D/g, "");
+  if (typed !== code) {
+    const n = await fields.count();
+    for (let i = 0; i < Math.min(n, code.length); i++) await fields.nth(i).fill(code[i]);
+  }
+  const submit = ctx.page.locator('button[data-variant="primaryBrand"]:not([disabled]):visible').last();
+  if (await submit.waitFor({ state: "visible", timeout: 3000 }).then(() => true, () => false)) {
+    await submit.click({ timeout: 5000 }).catch(() => {});
+  }
+  await ctx.page.waitForURL(url => url.hostname === "app.spendesk.com" && /^\/app(?:\/|$)/.test(url.pathname), { timeout: 15000 }).catch(() => {});
+  if (onScaPage(ctx) && await visible(ctx, TOTP_FIELDS, 500)) {
+    throw new Error("Enter the authenticator code: Spendesk did not accept it.");
+  }
+  return true;
+}
+
 // Spendesk's identity check (SCA): /auth/login/sca asks to approve the sign-in in the Spendesk
 // mobile app (or another method: a code); a code field or a captcha too.
 async function onVerification(ctx: ActionContext): Promise<boolean> {
@@ -78,12 +143,18 @@ async function onVerification(ctx: ActionContext): Promise<boolean> {
   return await visible(ctx, CODE_FIELDS, 500) || await visible(ctx, CHALLENGE, 500);
 }
 
-// Back on Spendesk: wait for the app; its identity check is left to a person.
+// Back on Spendesk: wait for the app; its identity check takes the authenticator code, else a person.
 async function openApp(ctx: ActionContext): Promise<void> {
   let end = Date.now() + 45000;
   let asked = 0;
+  let typedCode = false;
   while (Date.now() < end) {
     if (isAppUrl(ctx.page.url()) && await sessionActiveOnPage(ctx)) return;
+    if (!typedCode && onScaPage(ctx)) {
+      typedCode = true;
+      ctx.step("Enter the authenticator code");
+      if (await enterAuthenticatorCode(ctx)) continue;
+    }
     if (asked < 3 && await onVerification(ctx)) {
       asked++;
       await ctx.human("Confirm your identity for Spendesk: approve the sign-in in the Spendesk mobile app (or use another method and enter its code), then resume.");
