@@ -1,7 +1,7 @@
 {
   "$schema": "../../connector.schema.json",
   "name": "SNCF Connect",
-  "version": 2,
+  "version": 3,
   "domains": [
     "www.sncf-connect.com",
     "sncf-connect.com",
@@ -33,7 +33,7 @@
   "flows": {
     "login": {
       "checkUrl": "https://www.sncf-connect.com/app/account",
-      "signedIn": "SNCF Connect shows the account, its header has no Se connecter button.",
+      "signedIn": "SNCF Connect’s header shows the account (its initials and Compte) instead of Se connecter.",
       "steps": [
         {
           "id": "sign-in",
@@ -104,9 +104,21 @@
           ]
         },
         {
+          "id": "passkey",
+          "title": "Skip the passkey",
+          "detail": "When Mon Identifiant SNCF offers to set up a passkey (Configuration de votre clé d’accès), click Ne pas activer sur cet appareil.",
+          "status": "done",
+          "commands": [
+            {
+              "type": "act",
+              "instruction": "Click Ne pas activer sur cet appareil."
+            }
+          ]
+        },
+        {
           "id": "open-account",
           "title": "Open the account",
-          "detail": "Open SNCF Connect’s account page. The header has no Se connecter button.",
+          "detail": "Open SNCF Connect’s account page. The header shows the account (its initials and Compte).",
           "status": "done",
           "commands": [
             {
@@ -124,16 +136,12 @@
         {
           "id": "sign-out",
           "title": "Sign out of SNCF Connect",
-          "detail": "On SNCF Connect, open the account menu in the header, then click Se déconnecter. The header shows Se connecter again.",
+          "detail": "Open the account’s Espace perso, then click Se déconnecter. The header shows Se connecter again.",
           "status": "done",
           "commands": [
             {
-              "url": "https://www.sncf-connect.com/",
+              "url": "https://www.sncf-connect.com/account/spaces?space=perso",
               "type": "goto"
-            },
-            {
-              "type": "act",
-              "instruction": "Click the account button in the SNCF Connect header."
             },
             {
               "type": "act",

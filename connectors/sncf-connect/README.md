@@ -12,10 +12,10 @@ Create an instance with:
 ## Sign-in
 
 - The Login opens SNCF Connect, continues without accepting the cookies, clicks Se connecter (header, then its panel): Mon Identifiant SNCF (`auth.monidentifiant.sncf`) opens.
-- It types the email address, then the password; an e-mailed code is typed from `sncf_code`. Back on SNCF Connect, the account opens.
+- It types the email address, then the password; an e-mailed code is typed from `sncf_code`; the offer to set up a passkey is declined (Ne pas activer sur cet appareil). Back on SNCF Connect, the account opens.
 - SNCF Connect's bot protection (DataDome captcha) pauses the run for a person. API runs fail at that point.
-- The session is checked on https://www.sncf-connect.com/app/account: a header with "Se connecter" means signed out. The browser profile keeps the session.
+- The session is checked on https://www.sncf-connect.com/app/account: its header shows the account ("Compte") when signed in, "Se connecter" when signed out. The browser profile keeps the session.
 
 ## Logout
 
-Opens the account menu in the header, clicks Se déconnecter and checks that the header shows Se connecter again.
+Opens the account (Espace perso), clicks Se déconnecter and checks that the header shows Se connecter again.

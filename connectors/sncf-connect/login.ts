@@ -3,13 +3,15 @@ import type { ActionContext } from "./sdk";
 const HOME_URL = "https://www.sncf-connect.com/";
 const CHECK_URL = "https://www.sncf-connect.com/app/account";
 const NAV_LOGIN = 'button[data-dd-action-name="Se connecter"]:visible';
+// Signed in, the header shows the account (its initials and "Compte"), a link to /account.
+const NAV_ACCOUNT = 'a[data-dd-action-name="Compte"]:visible, a[href="/account"][aria-controls="nav-login-modal"]:visible';
 const NAV_HOME = 'a[aria-label="Retour à l\'accueil SNCF Connect"]:visible, a[aria-label*="SNCF Connect"][href="/"]:visible';
 const EMAIL = 'input[name="email"]:visible, input[name="username"]:visible, input[type="email"]:visible';
 const PASSWORD = 'input[name="password"]:visible, input[type="password"]:visible';
 const CODE = 'input[name="code"]:visible, input[autocomplete="one-time-code"]:visible';
 const CHALLENGE = 'iframe[src*="captcha-delivery.com"]:visible, iframe[src*="captcha"]:visible, iframe[src*="challenges.cloudflare.com"]:visible';
 
-type Screen = "email" | "password" | "code" | "challenge" | "done" | "other";
+type Screen = "email" | "password" | "code" | "passkey" | "challenge" | "done" | "other";
 
 function host(value: string): string {
   try {
@@ -43,13 +45,13 @@ async function dismissCookies(ctx: ActionContext): Promise<void> {
   }
 }
 
-// Signed in: SNCF Connect's header has no "Se connecter" button once loaded.
+// Signed in: SNCF Connect's header shows the account ("Compte"), signed out "Se connecter".
 async function signedInOnPage(ctx: ActionContext): Promise<boolean> {
   if (!onConnect(ctx.page.url())) return false;
   await passChallenge(ctx);
   if (!(await visible(ctx, NAV_HOME, 15000))) return false;
-  await ctx.page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
-  return !(await visible(ctx, NAV_LOGIN, 1500));
+  await ctx.page.locator(`${NAV_ACCOUNT}, ${NAV_LOGIN}`).first().waitFor({ state: "visible", timeout: 15000 }).catch(() => {});
+  return visible(ctx, NAV_ACCOUNT, 500);
 }
 
 export async function isSignedIn(ctx: ActionContext): Promise<boolean> {
@@ -99,6 +101,7 @@ async function screen(ctx: ActionContext, timeout = 15000): Promise<Screen> {
   if (await visible(ctx, CHALLENGE, 300)) return "challenge";
   if (onConnect(ctx.page.url())) return "done";
   if (await visible(ctx, CODE, 300)) return "code";
+  if (/\/u\/mfa-webauthn-[a-z-]*enrollment/.test(ctx.page.url())) return "passkey";
   if (await visible(ctx, PASSWORD, 300)) return "password";
   if (await visible(ctx, EMAIL, 300)) return "email";
   return "other";
@@ -147,6 +150,16 @@ async function enterCode(ctx: ActionContext): Promise<void> {
   await ctx.human("Type the code Mon Identifiant SNCF sent by e-mail in the browser, then resume.");
 }
 
+// Mon Identifiant SNCF offers to set up a passkey: "Ne pas activer sur cet appareil" (not this browser).
+async function skipPasskey(ctx: ActionContext): Promise<void> {
+  const never = ctx.page.getByRole("button", { name: /ne pas activer|not on this device|don.t (enable|activate)/i })
+    .or(ctx.page.getByRole("button", { name: /configurer plus tard|later/i }))
+    .first();
+  if (await never.waitFor({ state: "visible", timeout: 5000 }).then(() => true, () => false)) await never.click();
+  else await act(ctx, "Click Ne pas activer sur cet appareil.", "Skip the passkey");
+  await ctx.page.waitForURL(url => !/mfa-webauthn/.test(url.pathname), { timeout: 15000 }).catch(() => {});
+}
+
 async function authError(ctx: ActionContext): Promise<string> {
   const alert = ctx.page.locator('[role="alert"]:visible, [id^="error-element"]:visible, .ulp-input-error-message:visible').first();
   return ((await alert.textContent({ timeout: 1000 }).catch(() => "")) || "").trim().slice(0, 200);
@@ -176,6 +189,9 @@ export default async function signIn(ctx: ActionContext): Promise<void> {
     } else if (current === "code") {
       ctx.step("Enter the e-mailed code");
       await enterCode(ctx);
+    } else if (current === "passkey") {
+      ctx.step("Skip the passkey");
+      await skipPasskey(ctx);
     } else if (current === "challenge") {
       ctx.step("Pass the security check");
       await ctx.human("Solve the SNCF security check (captcha) in the browser, then resume.");
