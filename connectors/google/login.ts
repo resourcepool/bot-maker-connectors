@@ -10,7 +10,8 @@ async function visible(ctx: ActionContext, selector: string): Promise<boolean> {
 function providerHost(url: string): boolean {
   try {
     const host = new URL(url).hostname.toLowerCase();
-    return host === "google.com" || host.endsWith(".google.com");
+    // Google's sign-in passes through its other domains (accounts.youtube.com, google.<country>) to set cookies.
+    return /(^|\.)(google(\.com?)?\.[a-z]{2,3}|google\.com|youtube\.com|gstatic\.com|googleusercontent\.com)$/.test(host);
   } catch {
     return true;
   }
@@ -32,7 +33,7 @@ async function basicScreen(ctx: ActionContext, sso: boolean): Promise<Screen> {
   if (/\/challenge\/(?:pk|passkey|webauthn)(?:[/?#]|$)/.test(lower)) return "passkey";
   if (/\/challenge\/selection(?:[/?#]|$)/.test(lower)) return "methods";
   if (/\/signin\/(?:v\d+\/)?identifier(?:[/?#]|$)/.test(lower)) return "email";
-  if (/\/oauth\/.*consent|\/consent(?:[/?#]|$)/.test(lower)) return "consent";
+  if (/\/oauth\/.*consent|\/consent(?:[/?#]|$)|\/signin\/oauth\/id(?:[/?#]|$)/.test(lower)) return "consent";
   if (email) return "email";
   if (password) return "password";
   if (code) return "code";
@@ -125,6 +126,12 @@ async function enterAuthenticatorCode(ctx: ActionContext): Promise<void> {
 
 // Allow the requesting application when Google displays an OAuth consent screen.
 async function allowConsent(ctx: ActionContext): Promise<void> {
+  // Playwright first: the consent may be in a popup, which the AI (driving the shown tab) does not see.
+  const button = ctx.page.getByRole("button", { name: /^(Continuer|Continue|Autoriser|Allow)$/i }).last();
+  if (await button.isVisible({ timeout: 1000 }).catch(() => false)) {
+    await button.click();
+    return;
+  }
   await act(ctx, "Click the button that allows or continues the Google sign-in for the requesting application.");
 }
 
