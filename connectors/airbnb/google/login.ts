@@ -50,7 +50,7 @@ export async function isSignedIn(ctx: ActionContext): Promise<boolean> {
 
 // The cookie banner: only the necessary cookies.
 async function dismissCookies(ctx: ActionContext): Promise<void> {
-  const button = ctx.page.getByRole("button", { name: /^(only necessary|uniquement les cookies nécessaires|refuser|nécessaires uniquement)$/i }).first();
+  const button = ctx.page.getByRole("button", { name: /only necessary|cookies nécessaires|nécessaires uniquement/i }).first();
   if (await button.isVisible().catch(() => false)) await button.click({ timeout: 5000 }).catch(() => {});
 }
 

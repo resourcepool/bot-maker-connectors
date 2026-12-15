@@ -44,7 +44,7 @@ export async function isSignedIn(ctx: ActionContext): Promise<boolean> {
 
 // The cookie banner: only the necessary cookies.
 async function dismissCookies(ctx: ActionContext): Promise<void> {
-  const button = ctx.page.getByRole("button", { name: /^(only necessary|uniquement les cookies nécessaires|refuser|nécessaires uniquement)$/i }).first();
+  const button = ctx.page.getByRole("button", { name: /only necessary|cookies nécessaires|nécessaires uniquement/i }).first();
   if (await button.isVisible().catch(() => false)) await button.click({ timeout: 5000 }).catch(() => {});
 }
 
@@ -102,21 +102,32 @@ async function enterPassword(ctx: ActionContext): Promise<void> {
 
 // The code Airbnb e-mails (%airbnb_code%, e.g. a Dynamic Vault reading the mailbox), else a person.
 async function enterCode(ctx: ActionContext): Promise<void> {
-  for (let attempt = 0; attempt < 2; attempt++) {
-    // Let the e-mail arrive before reading it.
-    await ctx.page.waitForTimeout(attempt ? 15000 : 8000);
+  // Let the e-mail arrive before the first read. A Dynamic Vault keeps its output a minute: a
+  // read before the e-mail came gives an older code, so read again only once that minute is over.
+  let wait = 15000;
+  let previous = "";
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await ctx.page.waitForTimeout(wait);
+    wait = 65000;
+    const readAt = Date.now();
     let code = "";
     try {
       code = (await ctx.input("airbnb_code")).replace(/\D/g, "");
     } catch {
       code = "";
     }
-    if (code.length !== 6) break;
+    if (!code && attempt === 0) break;
+    if (code.length !== 6 || code === previous) {
+      wait = Math.max(5000, 65000 - (Date.now() - readAt));
+      continue;
+    }
+    previous = code;
     const field = ctx.page.locator(CODE).first();
     await field.fill("");
     await field.pressSequentially(code, { delay: 60 });
     const screen = await nextScreen(ctx, 10000);
     if (screen !== "code") return;
+    wait = Math.max(5000, 65000 - (Date.now() - readAt));
   }
   await ctx.human("Type the code Airbnb sent (by e-mail or SMS) in the code field, then resume.");
 }
