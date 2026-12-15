@@ -1,7 +1,7 @@
 {
   "$schema": "../../connector.schema.json",
   "name": "Uber",
-  "version": 3,
+  "version": 4,
   "domains": [
     "uber.com",
     "auth.uber.com",
@@ -18,7 +18,13 @@
       "ssoConnectors": [
         "google"
       ],
-      "inputs": [],
+      "inputs": [
+        {
+          "name": "uber_otp",
+          "kind": "secret",
+          "description": "The Authenticator code (TOTP field) of the Uber account, for its two-step verification."
+        }
+      ],
       "flows": {
         "login": {
           "checkUrl": "https://riders.uber.com/trips",
@@ -46,6 +52,18 @@
               "detail": "The Google SSO connector signs in on the Google page Uber opened, its account confirmation (Continue) included.",
               "status": "done",
               "commands": []
+            },
+            {
+              "id": "uber-two-step",
+              "title": "Enter Uber's Authenticator code if asked",
+              "detail": "If Uber could not use a passkey, click Retour in its message. When Uber asks for the code of the security app, type %uber_otp% in the 6 code fields, then click Suivant.",
+              "status": "done",
+              "commands": [
+                {
+                  "type": "act",
+                  "instruction": "Type %uber_otp% in the 6 code fields, then click Next."
+                }
+              ]
             },
             {
               "id": "uber-check",
@@ -110,6 +128,11 @@
           "name": "uber_code",
           "kind": "secret",
           "description": "The 4-digit code Uber e-mails at each sign-in: a Dynamic Vault field that reads it from the latest e-mail of the mailbox."
+        },
+        {
+          "name": "uber_otp",
+          "kind": "secret",
+          "description": "The Authenticator code (TOTP field) of the Uber account, for its two-step verification."
         }
       ],
       "flows": {
@@ -146,6 +169,18 @@
                 {
                   "type": "act",
                   "instruction": "Type %uber_code% in the 4-digit code fields."
+                }
+              ]
+            },
+            {
+              "id": "uber-two-step",
+              "title": "Enter Uber's Authenticator code if asked",
+              "detail": "If Uber could not use a passkey, click Retour in its message. When Uber asks for the code of the security app, type %uber_otp% in the 6 code fields, then click Suivant.",
+              "status": "done",
+              "commands": [
+                {
+                  "type": "act",
+                  "instruction": "Type %uber_otp% in the 6 code fields, then click Next."
                 }
               ]
             },

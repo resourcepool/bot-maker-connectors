@@ -30,6 +30,40 @@ export async function isSignedIn(ctx: ActionContext): Promise<boolean> {
   return session_active_on_page(ctx);
 }
 
+const TOTP_FIELD = 'input[id^="TOTP-"]:visible';
+const PASSKEY_FAILED_BACK = '#form-action-modal-back-btn:visible';
+
+// Uber's two-step verification: a passkey it could not use is dismissed, then the account's
+// Authenticator code (%uber_otp%) is typed in the 6 code fields. True when it did something.
+async function uber_two_step(ctx: ActionContext): Promise<boolean> {
+  const back = ctx.page.locator(PASSKEY_FAILED_BACK).first();
+  if (await back.isVisible().catch(() => false)) {
+    await back.click();
+    await ctx.page.waitForTimeout(1000);
+    return true;
+  }
+  if (!(await visible(ctx, TOTP_FIELD, 500))) return false;
+  ctx.step("Enter Uber's Authenticator code");
+  let code = "";
+  try {
+    code = (await ctx.input("uber_otp")).replace(/\D/g, "");
+  } catch {
+    code = "";
+  }
+  if (!code) {
+    await ctx.human("Type the Authenticator code of the Uber account in the code fields, then resume.");
+    return true;
+  }
+  await ctx.page.locator(TOTP_FIELD).first().click();
+  await ctx.page.keyboard.type(code, { delay: 80 });
+  await ctx.page.waitForTimeout(2000);
+  const next = ctx.page.locator("#forward-button:visible").first();
+  if (await visible(ctx, TOTP_FIELD, 500) && await next.isVisible().catch(() => false)) await next.click();
+  await ctx.page.waitForTimeout(3000);
+  if (await visible(ctx, TOTP_FIELD, 500)) throw new Error("Enter Uber's Authenticator code: Uber did not accept it");
+  return true;
+}
+
 // Open the Uber sign-in page and click Continue with Google (it opens Google in a popup).
 async function continue_with_google(ctx: ActionContext): Promise<void> {
   await ctx.page.goto(login_url, { waitUntil: "domcontentloaded", timeout: 30000 });
@@ -49,10 +83,11 @@ async function sign_in_with_google(ctx: ActionContext): Promise<void> {
 
 // Back on Uber: wait for the rider page; a captcha or an extra check is passed by a person.
 async function back_on_uber(ctx: ActionContext): Promise<void> {
-  const end = Date.now() + 60000;
+  const end = Date.now() + 90000;
   let asked = false;
   while (Date.now() < end) {
     if (is_signed_in_url(ctx.page.url())) return;
+    if (await uber_two_step(ctx)) continue;
     if (!asked && await visible(ctx, CHALLENGE, 500)) {
       asked = true;
       await ctx.human("Solve the check Uber shows on its sign-in page, then resume.");

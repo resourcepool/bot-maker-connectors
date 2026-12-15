@@ -4,7 +4,7 @@ const check_url = "https://riders.uber.com/trips";
 const login_url = "https://auth.uber.com/v2/?next_url=https%3A%2F%2Friders.uber.com%2Ftrips";
 
 const CHALLENGE = 'iframe[src*="arkoselabs"]:visible, iframe[src*="funcaptcha"]:visible, iframe[src*="hcaptcha"]:visible, iframe[src*="recaptcha"]:visible, iframe[src*="challenges.cloudflare.com"]:visible';
-const CODE_FIELD = 'input[id^="EMAIL_OTP_CODE"]:visible, input[autocomplete="one-time-code"]:visible, input[inputmode="numeric"]:visible';
+const CODE_FIELD = 'input[id^="EMAIL_OTP_CODE"]:visible';
 
 function is_signed_in_url(url: string): boolean {
   try {
@@ -31,23 +31,57 @@ export async function isSignedIn(ctx: ActionContext): Promise<boolean> {
   return session_active_on_page(ctx);
 }
 
-type Screen = { state: "code" | "choose" | "password" | "challenge" | "signed_in" | "other"; description: string };
+type Screen = { state: "code" | "totp" | "choose" | "password" | "challenge" | "signed_in" | "other"; description: string };
 
 async function screen(ctx: ActionContext): Promise<Screen> {
   if (is_signed_in_url(ctx.page.url())) return { state: "signed_in", description: "The rider page is open." };
   if (await visible(ctx, CHALLENGE, 500)) return { state: "challenge", description: "A captcha is shown." };
   if (await visible(ctx, CODE_FIELD, 500)) return { state: "code", description: "The code fields are shown." };
   return ctx.ai.extract<Screen>(
-    "Classify this Uber sign-in screen: code if it asks for a code sent by e-mail; choose if it asks how to receive a code (e.g. by SMS or by e-mail) or offers other ways to sign in; password if it asks for a password; challenge if a person must solve a captcha, a puzzle or confirm an identity check; signed_in if the account is signed in; other otherwise. Describe the screen briefly without personal information.",
+    "Classify this Uber sign-in screen: code if it asks for a code sent by e-mail; totp if it asks for a code from an authenticator or security app; choose if it asks how to receive a code (e.g. by SMS or by e-mail) or offers other ways to sign in; password if it asks for a password; challenge if a person must solve a captcha, a puzzle or confirm an identity check; signed_in if the account is signed in; other otherwise. Describe the screen briefly without personal information.",
     {
       type: "object",
       properties: {
-        state: { type: "string", enum: ["code", "choose", "password", "challenge", "signed_in", "other"] },
+        state: { type: "string", enum: ["code", "totp", "choose", "password", "challenge", "signed_in", "other"] },
         description: { type: "string" },
       },
       required: ["state", "description"],
     },
   );
+}
+
+const TOTP_FIELD = 'input[id^="TOTP-"]:visible';
+const PASSKEY_FAILED_BACK = '#form-action-modal-back-btn:visible';
+
+// Uber's two-step verification: a passkey it could not use is dismissed, then the account's
+// Authenticator code (%uber_otp%) is typed in the 6 code fields. True when it did something.
+async function uber_two_step(ctx: ActionContext): Promise<boolean> {
+  const back = ctx.page.locator(PASSKEY_FAILED_BACK).first();
+  if (await back.isVisible().catch(() => false)) {
+    await back.click();
+    await ctx.page.waitForTimeout(1000);
+    return true;
+  }
+  if (!(await visible(ctx, TOTP_FIELD, 500))) return false;
+  ctx.step("Enter Uber's Authenticator code");
+  let code = "";
+  try {
+    code = (await ctx.input("uber_otp")).replace(/\D/g, "");
+  } catch {
+    code = "";
+  }
+  if (!code) {
+    await ctx.human("Type the Authenticator code of the Uber account in the code fields, then resume.");
+    return true;
+  }
+  await ctx.page.locator(TOTP_FIELD).first().click();
+  await ctx.page.keyboard.type(code, { delay: 80 });
+  await ctx.page.waitForTimeout(2000);
+  const next = ctx.page.locator("#forward-button:visible").first();
+  if (await visible(ctx, TOTP_FIELD, 500) && await next.isVisible().catch(() => false)) await next.click();
+  await ctx.page.waitForTimeout(3000);
+  if (await visible(ctx, TOTP_FIELD, 500)) throw new Error("Enter Uber's Authenticator code: Uber did not accept it");
+  return true;
 }
 
 // Open the Uber sign-in page, type the email address and continue: Uber e-mails a 4-digit code.
@@ -70,7 +104,7 @@ async function enter_email(ctx: ActionContext): Promise<void> {
 async function type_code(ctx: ActionContext): Promise<void> {
   const code = (await ctx.input("uber_code")).replace(/\D/g, "");
   if (!code) throw new Error("Enter the e-mailed code: the latest e-mail has no code");
-  const first = ctx.page.locator(CODE_FIELD).first();
+  const first = ctx.page.locator(`${CODE_FIELD}, input[autocomplete="one-time-code"]:visible, input[inputmode="numeric"]:not([id^="TOTP-"]):visible`).first();
   await first.click();
   await ctx.page.keyboard.type(code, { delay: 80 });
   await ctx.page.waitForTimeout(3000);
@@ -89,6 +123,7 @@ async function finish_sign_in(ctx: ActionContext): Promise<void> {
     await ctx.page.waitForTimeout(1500);
     const s = await screen(ctx);
     if (s.state === "signed_in") return;
+    if (await uber_two_step(ctx)) continue;
     if (s.state === "code") {
       if (typed) throw new Error(`Enter the e-mailed code: Uber did not accept it (${s.description})`);
       ctx.step("Enter the e-mailed code");
