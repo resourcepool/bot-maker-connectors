@@ -1,0 +1,233 @@
+{
+  "$schema": "../../connector.schema.json",
+  "name": "Airbnb",
+  "version": 1,
+  "domains": [
+    "www.airbnb.com",
+    "airbnb.com",
+    "*.airbnb.com"
+  ],
+  "actions": [
+    "logout"
+  ],
+  "sso": false,
+  "variants": [
+    {
+      "id": "email",
+      "name": "Email",
+      "ssoConnectors": [],
+      "inputs": [
+        {
+          "name": "airbnb_email",
+          "kind": "secret",
+          "description": "The email address of the Airbnb account."
+        },
+        {
+          "name": "airbnb_password",
+          "kind": "secret",
+          "description": "The Airbnb password of the account."
+        },
+        {
+          "name": "airbnb_code",
+          "kind": "secret",
+          "description": "Optional: the code Airbnb e-mails at sign-in (e.g. a Dynamic Vault reading the mailbox). Without it, a person types it."
+        }
+      ],
+      "flows": {
+        "login": {
+          "checkUrl": "https://www.airbnb.com/account-settings",
+          "signedIn": "The Airbnb Account page shows the account settings (Personal info, Login & security…), not the Log in page.",
+          "steps": [
+            {
+              "id": "sign-in",
+              "title": "Open the Log in page",
+              "detail": "Open the Airbnb Log in page and keep only the necessary cookies if the cookie banner shows.",
+              "status": "done",
+              "commands": [
+                {
+                  "url": "https://www.airbnb.com/login",
+                  "type": "goto"
+                },
+                {
+                  "type": "act",
+                  "instruction": "Click Only necessary in the cookie banner."
+                }
+              ]
+            },
+            {
+              "id": "email",
+              "title": "Enter the email address",
+              "detail": "Type %airbnb_email% in the Phone number or email field, then click Continue.",
+              "status": "done",
+              "commands": [
+                {
+                  "type": "act",
+                  "instruction": "Type %airbnb_email% in the Phone number or email field."
+                },
+                {
+                  "type": "act",
+                  "instruction": "Click Continue."
+                }
+              ]
+            },
+            {
+              "id": "password",
+              "title": "Enter the password",
+              "detail": "When Airbnb asks for the password, type %airbnb_password% in the Password field, then click Log in.",
+              "status": "done",
+              "commands": [
+                {
+                  "type": "act",
+                  "instruction": "Type %airbnb_password% in the Password field."
+                },
+                {
+                  "type": "act",
+                  "instruction": "Click Log in."
+                }
+              ]
+            },
+            {
+              "id": "code",
+              "title": "Enter the e-mailed code",
+              "detail": "When Airbnb shows Confirm it’s you with a code field, type %airbnb_code% (the code it e-mailed) in it. Without the code, or on a captcha, a person does it.",
+              "status": "done",
+              "commands": [
+                {
+                  "type": "act",
+                  "instruction": "Type %airbnb_code% in the One Time Code field."
+                }
+              ]
+            },
+            {
+              "id": "open-account",
+              "title": "Open the account",
+              "detail": "Open the Airbnb account settings. The Account page is visible.",
+              "status": "done",
+              "commands": [
+                {
+                  "url": "https://www.airbnb.com/account-settings",
+                  "type": "goto"
+                }
+              ]
+            }
+          ]
+        },
+        "logout": {
+          "checkUrl": "https://www.airbnb.com/account-settings",
+          "signedIn": "",
+          "steps": [
+            {
+              "id": "sign-out",
+              "title": "Sign out of Airbnb",
+              "detail": "On the Airbnb home page, open the profile menu (top right), then click Log out. The account settings then send to the Log in page.",
+              "status": "done",
+              "commands": [
+                {
+                  "url": "https://www.airbnb.com/",
+                  "type": "goto"
+                },
+                {
+                  "type": "act",
+                  "instruction": "Click the profile menu button at the top right."
+                },
+                {
+                  "type": "act",
+                  "instruction": "Click Log out in the profile menu."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "google",
+      "name": "Google",
+      "ssoConnectors": [
+        "google"
+      ],
+      "inputs": [],
+      "flows": {
+        "login": {
+          "checkUrl": "https://www.airbnb.com/account-settings",
+          "signedIn": "The Airbnb Account page shows the account settings (Personal info, Login & security…), not the Log in page.",
+          "steps": [
+            {
+              "id": "sign-in",
+              "title": "Continue with Google",
+              "detail": "Open the Airbnb Log in page, keep only the necessary cookies if the cookie banner shows, then click Continue with Google.",
+              "status": "done",
+              "commands": [
+                {
+                  "url": "https://www.airbnb.com/login",
+                  "type": "goto"
+                },
+                {
+                  "type": "act",
+                  "instruction": "Click the Continue with Google button."
+                }
+              ]
+            },
+            {
+              "id": "google-sso",
+              "title": "Sign in with Google",
+              "detail": "The Google SSO connector signs in on the Google page Airbnb opened, its account confirmation included.",
+              "status": "done",
+              "commands": []
+            },
+            {
+              "id": "confirm",
+              "title": "Confirm it’s you if asked",
+              "detail": "Back on Airbnb, a code or a captcha may show: a person does it.",
+              "status": "done",
+              "commands": []
+            },
+            {
+              "id": "open-account",
+              "title": "Open the account",
+              "detail": "Open the Airbnb account settings. The Account page is visible.",
+              "status": "done",
+              "commands": [
+                {
+                  "url": "https://www.airbnb.com/account-settings",
+                  "type": "goto"
+                }
+              ]
+            }
+          ]
+        },
+        "logout": {
+          "checkUrl": "https://www.airbnb.com/account-settings",
+          "signedIn": "",
+          "steps": [
+            {
+              "id": "sign-out",
+              "title": "Sign out of Airbnb",
+              "detail": "On the Airbnb home page, open the profile menu (top right), then click Log out. The account settings then send to the Log in page.",
+              "status": "done",
+              "commands": [
+                {
+                  "url": "https://www.airbnb.com/",
+                  "type": "goto"
+                },
+                {
+                  "type": "act",
+                  "instruction": "Click the profile menu button at the top right."
+                },
+                {
+                  "type": "act",
+                  "instruction": "Click Log out in the profile menu."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "look": {
+    "icon": "face",
+    "shape": "blob",
+    "color": "violet"
+  }
+}
