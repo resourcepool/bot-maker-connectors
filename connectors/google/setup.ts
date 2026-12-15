@@ -286,18 +286,20 @@ async function verifyPasskey(ctx: ActionContext, before: Passkey[]): Promise<voi
 }
 
 export default async function signIn(ctx: ActionContext): Promise<void> {
-  if (await isSignedIn(ctx)) return;
-  ctx.step("Open Google sign-in");
-  await openSignInPage(ctx);
-  ctx.step("Enter the Google email");
-  await enterEmail(ctx);
-  ctx.step("Choose password sign-in");
-  await choosePasswordSignIn(ctx);
-  ctx.step("Enter the password");
-  await enterPassword(ctx);
-  ctx.step("Verify with Authenticator");
-  await verifyWithAuthenticator(ctx);
-  await finishSignIn(ctx);
+  // Already signed in (e.g. a Setup run again): straight to the passkey.
+  if (!(await isSignedIn(ctx))) {
+    ctx.step("Open Google sign-in");
+    await openSignInPage(ctx);
+    ctx.step("Enter the Google email");
+    await enterEmail(ctx);
+    ctx.step("Choose password sign-in");
+    await choosePasswordSignIn(ctx);
+    ctx.step("Enter the password");
+    await enterPassword(ctx);
+    ctx.step("Verify with Authenticator");
+    await verifyWithAuthenticator(ctx);
+    await finishSignIn(ctx);
+  }
   ctx.step("Open passkey settings");
   await openPasskeySettings(ctx);
   ctx.step("Verify identity again");
