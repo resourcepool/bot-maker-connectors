@@ -1,7 +1,7 @@
 {
   "$schema": "../../connector.schema.json",
   "name": "AWS",
-  "version": 1,
+  "version": 2,
   "domains": [
     "signin.aws.amazon.com",
     "*.signin.aws.amazon.com",
@@ -70,7 +70,7 @@
         {
           "id": "security-check",
           "title": "Pass the security check",
-          "detail": "When AWS shows a security check (the characters of an image), a person solves it.",
+          "detail": "When AWS shows a security check (\"Making sure it's you\": Verify, then a puzzle; or the characters of an image), a person does it.",
           "status": "done",
           "commands": []
         },

@@ -4,7 +4,8 @@ const CHECK_URL = "https://console.aws.amazon.com/console/home";
 const EMAIL = '#resolving_input:visible, input[name="resolvingInput"]:visible, input[type="email"]:visible';
 const PASSWORD = '#password:visible, input[name="password"]:visible, input[type="password"]:visible';
 const MFA = '#mfaCode:visible, #mfacode:visible, input[name="mfaCode"]:visible, input[name="mfacode"]:visible, input[autocomplete="one-time-code"]:visible';
-const CAPTCHA = '#captchaGuess:visible, input[name="captchaGuess"]:visible, img[alt*="captcha" i]:visible, iframe[src*="captcha"]:visible';
+// AWS security check: the image captcha (captchaGuess), or "Making sure it's you" (Verify, AWS WAF).
+const CAPTCHA = '#captchaGuess:visible, input[name="captchaGuess"]:visible, img[alt*="captcha" i]:visible, iframe[src*="captcha"]:visible, iframe[src*="threat-mitigation"]:visible, iframe#core-container:visible';
 
 type Screen = "email" | "password" | "mfa" | "captcha" | "console" | "other";
 
@@ -43,10 +44,16 @@ async function screen(ctx: ActionContext, timeout = 15000): Promise<Screen> {
   ]);
   if (isConsole(ctx.page.url())) return "console";
   if (await visible(ctx, CAPTCHA, 300)) return "captcha";
+  if (await ctx.page.getByText(/making sure it.?s you|security check/i).first().isVisible().catch(() => false)) return "captcha";
   if (await visible(ctx, MFA, 300)) return "mfa";
   if (await visible(ctx, PASSWORD, 300)) return "password";
   if (await visible(ctx, EMAIL, 300)) return "email";
   return "other";
+}
+
+// After a submit, the field goes (the next screen loads); it stays when the step is refused.
+async function waitGone(ctx: ActionContext, selector: string): Promise<void> {
+  await ctx.page.locator(selector).first().waitFor({ state: "hidden", timeout: 15000 }).catch(() => {});
 }
 
 async function act(ctx: ActionContext, instruction: string, step: string): Promise<void> {
@@ -84,6 +91,7 @@ async function enterEmail(ctx: ActionContext): Promise<void> {
   if (await field.waitFor({ state: "visible", timeout: 10000 }).then(() => true, () => false)) {
     await field.fill(await ctx.input("aws_email"));
     await submit(ctx, EMAIL, /^(next|suivant)$/i);
+    await waitGone(ctx, EMAIL);
   } else {
     await act(ctx, "Select Root user, type %aws_email% in the Root user email address field, then click Next.", "Enter the root user email");
   }
@@ -92,6 +100,7 @@ async function enterEmail(ctx: ActionContext): Promise<void> {
 async function enterPassword(ctx: ActionContext): Promise<void> {
   await ctx.page.locator(PASSWORD).first().fill(await ctx.input("aws_password"));
   await submit(ctx, PASSWORD, /^(sign in|se connecter|connexion)$/i);
+  await waitGone(ctx, PASSWORD);
 }
 
 // The authenticator app code (%aws_otp%, e.g. a one-time password field of 1Password), else a person.
@@ -109,6 +118,7 @@ async function enterMfa(ctx: ActionContext): Promise<void> {
   const field = ctx.page.locator(MFA).first();
   await field.fill(code);
   await submit(ctx, MFA, /^(submit|confirm|sign in|envoyer|confirmer|se connecter)$/i);
+  await waitGone(ctx, MFA);
 }
 
 export default async function signIn(ctx: ActionContext): Promise<void> {
@@ -137,7 +147,7 @@ export default async function signIn(ctx: ActionContext): Promise<void> {
       await enterMfa(ctx);
     } else if (current === "captcha") {
       ctx.step("Pass the security check");
-      await ctx.human("Solve AWS's security check (the characters of the image) in the browser, then resume.");
+      await ctx.human("Complete AWS's security check (Verify, then the puzzle or the characters of the image) in the browser, then resume.");
       done.delete("email");
       done.delete("password");
     } else {

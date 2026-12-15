@@ -57,6 +57,11 @@ export async function isSignedIn(ctx: ActionContext): Promise<boolean> {
   return signedInOnPage(ctx);
 }
 
+// After a submit, the field goes (the next screen loads); it stays when the step is refused.
+async function waitGone(ctx: ActionContext, selector: string): Promise<void> {
+  await ctx.page.locator(selector).first().waitFor({ state: "hidden", timeout: 15000 }).catch(() => {});
+}
+
 async function act(ctx: ActionContext, instruction: string, step: string): Promise<void> {
   const result = await ctx.ai.act(instruction);
   if (!result.success) throw new Error(`${step}: ${result.message}`);
@@ -103,11 +108,13 @@ async function enterEmail(ctx: ActionContext): Promise<void> {
   const field = ctx.page.locator(EMAIL).first();
   await field.fill(await ctx.input("sncf_email"));
   await submit(ctx, EMAIL);
+  await waitGone(ctx, EMAIL);
 }
 
 async function enterPassword(ctx: ActionContext): Promise<void> {
   await ctx.page.locator(PASSWORD).first().fill(await ctx.input("sncf_password"));
   await submit(ctx, PASSWORD);
+  await waitGone(ctx, PASSWORD);
 }
 
 // The code Mon Identifiant SNCF e-mails (%sncf_code%, e.g. a Dynamic Vault reading the mailbox),
