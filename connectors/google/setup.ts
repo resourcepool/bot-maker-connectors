@@ -278,14 +278,20 @@ async function renamePasskey(ctx: ActionContext): Promise<void> {
 async function verifyPasskey(ctx: ActionContext, before: Passkey[]): Promise<void> {
   const name = await ctx.input("google_passkey_name");
   const after = await readPasskeys(ctx);
-  const remaining = [...after];
-  for (const entry of before) {
-    const index = remaining.findIndex(item => item.name === entry.name && item.unused === entry.unused);
-    if (index < 0) throw new Error("Verify passkey: a previously existing passkey entry is missing or changed.");
-    remaining.splice(index, 1);
+  // Names as displayed: case, spaces and dashes may differ from the input.
+  const norm = (text: string) => text.toLowerCase().replace(/[‐-―−-]/g, "-").replace(/\s+/g, " ").trim();
+  if (!after.some(item => norm(item.name) === norm(name))) {
+    throw new Error("Verify passkey: no passkey has the requested name.");
   }
-  if (!remaining.some(item => item.name === name && item.unused)) {
-    throw new Error("Verify passkey: the newly created unused passkey does not have the requested name.");
+  // Every older entry stays; one unused entry may be the one renamed (the passkey of an earlier Setup of this browser).
+  const remaining = [...after];
+  const missing = before.filter(entry => {
+    const index = remaining.findIndex(item => norm(item.name) === norm(entry.name));
+    if (index >= 0) remaining.splice(index, 1);
+    return index < 0;
+  });
+  if (missing.length > 1 || missing.some(entry => !entry.unused)) {
+    throw new Error("Verify passkey: a previously existing passkey entry is missing.");
   }
 }
 
