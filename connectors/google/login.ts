@@ -88,6 +88,22 @@ async function openSignInPage(ctx: ActionContext): Promise<void> {
 
 // Select the saved account, or use another account if it is not listed.
 async function chooseAccount(ctx: ActionContext): Promise<void> {
+  // Playwright first: each listed account carries its address in data-identifier.
+  const email = (await ctx.input("google_email")).trim().toLowerCase();
+  const accounts = ctx.page.locator("[data-identifier]");
+  const count = await accounts.count().catch(() => 0);
+  for (let i = 0; i < count; i++) {
+    const account = accounts.nth(i);
+    if ((await account.getAttribute("data-identifier").catch(() => ""))?.trim().toLowerCase() === email && await account.isVisible().catch(() => false)) {
+      await account.click();
+      return;
+    }
+  }
+  const another = ctx.page.getByText(/^(Utiliser un autre compte|Use another account)$/i).first();
+  if (count > 0 && await another.isVisible().catch(() => false)) {
+    await another.click();
+    return;
+  }
   await act(ctx, "Select the account matching %google_email%, or select Use another account if it is not listed; make one selection.");
 }
 
