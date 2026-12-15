@@ -18,12 +18,22 @@ async function signed_in(ctx: ActionContext): Promise<boolean> {
   return is_signed_in_url(ctx.page.url());
 }
 
-// Open the account menu and click Sign out.
+// Open the profile menu (top right) and click Sign out.
 async function sign_out(ctx: ActionContext): Promise<void> {
-  const menu = await ctx.ai.act("Click the account menu (the account name or avatar) at the top right.");
-  if (!menu.success) throw new Error(`Sign out of Uber: could not open the account menu: ${menu.message}`);
-  const out = await ctx.ai.act("Click Sign out (Se déconnecter) in the account menu.");
-  if (!out.success) throw new Error(`Sign out of Uber: could not click Sign out: ${out.message}`);
+  const button = ctx.page.getByRole("button", { name: /^(Se déconnecter|Sign out|Log out|Déconnexion)$/i }).first();
+  if (!(await button.isVisible().catch(() => false))) {
+    const menu = ctx.page.locator('button[aria-label="Open profile menu"], button[aria-label*="profile" i]').first();
+    if (await menu.waitFor({ state: "visible", timeout: 10000 }).then(() => true, () => false)) await menu.click();
+    else {
+      const r = await ctx.ai.act("Click the account menu (the account name or avatar) at the top right.");
+      if (!r.success) throw new Error(`Sign out of Uber: could not open the account menu: ${r.message}`);
+    }
+  }
+  if (await button.waitFor({ state: "visible", timeout: 5000 }).then(() => true, () => false)) await button.click();
+  else {
+    const r = await ctx.ai.act("Click Sign out (Se déconnecter) in the account menu.");
+    if (!r.success) throw new Error(`Sign out of Uber: could not click Sign out: ${r.message}`);
+  }
   await ctx.page.waitForTimeout(3000);
 }
 
