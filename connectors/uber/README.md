@@ -6,6 +6,7 @@ Signs in to [Uber](https://riders.uber.com/) (the rider account).
 
 - **Google** (`google/`): signs in with "Continue with Google", through the [Google](../google) SSO connector. An instance picks the Google instance (the Google account) it signs in with.
   - `uber_otp`: the Authenticator code (TOTP field) of the Uber account, for its two-step verification.
+  - `uber_code`: when Uber then asks for a password, the connector asks for a code by e-mail instead: a Dynamic Vault field that reads it from the latest e-mail of the account's mailbox (e.g. a Gmail Dynamic Vault signed in with the same Google instance).
 - **Email** (`email/`): signs in with the account's email address and the 4-digit code Uber e-mails at each sign-in.
   - `uber_email`: the email address of the Uber account (a vault field).
   - `uber_code`: a Dynamic Vault field that reads the code from the latest e-mail of that mailbox (e.g. a Dynamic Vault built on the [OVH Mail](../ovh-mail) connector). It is read only once the code fields show, so the e-mail just sent is the one read.

@@ -1,7 +1,7 @@
 {
   "$schema": "../../connector.schema.json",
   "name": "Uber",
-  "version": 6,
+  "version": 7,
   "domains": [
     "uber.com",
     "auth.uber.com",
@@ -19,6 +19,11 @@
         "google"
       ],
       "inputs": [
+        {
+          "name": "uber_code",
+          "kind": "secret",
+          "description": "The 4-digit code Uber e-mails when it asks for a password (More options, Email address): a Dynamic Vault field that reads it from the latest e-mail of the mailbox."
+        },
         {
           "name": "uber_otp",
           "kind": "secret",
@@ -56,7 +61,7 @@
             {
               "id": "uber-two-step",
               "title": "Enter Uber's Authenticator code if asked",
-              "detail": "If Uber could not use a passkey, click Retour in its message. When Uber asks for the code of the security app, type %uber_otp% in the 6 code fields, then click Suivant.",
+              "detail": "If Uber could not use a passkey, click Retour in its message. When Uber asks for the code of the security app, type %uber_otp% in the 6 code fields, then click Suivant. If it then asks for a password, click Plus d'options, then Adresse e-mail, and type %uber_code% in the code fields.",
               "status": "done",
               "commands": [
                 {

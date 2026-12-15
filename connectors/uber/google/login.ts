@@ -81,13 +81,63 @@ async function sign_in_with_google(ctx: ActionContext): Promise<void> {
   await ctx.sso("google");
 }
 
+const EMAIL_CODE_FIELD = 'input[id^="EMAIL_OTP_CODE"]:visible, input[autocomplete="one-time-code"]:visible, input[inputmode="numeric"]:not([id^="TOTP-"]):visible';
+const PASSWORD_FIELD = 'input#PASSWORD:visible, input[autocomplete="current-password"]:visible';
+
+// On Uber's password screen: More options, then Email address: Uber e-mails a code instead.
+async function email_code_instead(ctx: ActionContext): Promise<void> {
+  ctx.step("Get a code by e-mail instead of the password");
+  const more = ctx.page.locator("#alt-action-help-v2").first();
+  if (await more.isVisible().catch(() => false)) await more.click();
+  else {
+    const r = await ctx.ai.act("Click More options (Plus d'options).");
+    if (!r.success) throw new Error(`Get a code by e-mail: ${r.message}`);
+  }
+  const email = ctx.page.locator("#alt-more-options-modal-email").first();
+  if (await email.waitFor({ state: "visible", timeout: 5000 }).then(() => true, () => false)) await email.click();
+  else {
+    const r = await ctx.ai.act("Choose Email address (Adresse e-mail) as the other way to verify.");
+    if (!r.success) throw new Error(`Get a code by e-mail: ${r.message}`);
+  }
+  await ctx.page.waitForTimeout(2000);
+}
+
+// Type the code Uber e-mailed (%uber_code%, read once the code fields show, so it is the new e-mail's).
+async function type_email_code(ctx: ActionContext): Promise<void> {
+  ctx.step("Enter the e-mailed code");
+  const code = (await ctx.input("uber_code")).replace(/\D/g, "");
+  if (!code) throw new Error("Enter the e-mailed code: the latest e-mail has no code");
+  await ctx.page.locator(EMAIL_CODE_FIELD).first().click();
+  await ctx.page.keyboard.type(code, { delay: 80 });
+  await ctx.page.waitForTimeout(3000);
+  if (await visible(ctx, EMAIL_CODE_FIELD, 500)) {
+    const next = ctx.page.locator("#forward-button:visible").first();
+    if (await next.isVisible().catch(() => false)) await next.click();
+  }
+}
+
 // Back on Uber: wait for the rider page; a captcha or an extra check is passed by a person.
 async function back_on_uber(ctx: ActionContext): Promise<void> {
-  const end = Date.now() + 90000;
+  // Long enough for the e-mailed code: its Dynamic Vault may sign in to the mailbox first.
+  const end = Date.now() + 240000;
   let asked = false;
+  let switched = false;
+  let typed = false;
   while (Date.now() < end) {
     if (is_signed_in_url(ctx.page.url())) return;
     if (await uber_two_step(ctx)) continue;
+    if (await visible(ctx, PASSWORD_FIELD, 500)) {
+      if (switched) throw new Error("Uber still asks for a password: this connector never types one");
+      await email_code_instead(ctx);
+      switched = true;
+      continue;
+    }
+    if (switched && await visible(ctx, EMAIL_CODE_FIELD, 500)) {
+      if (typed) throw new Error("Enter the e-mailed code: Uber did not accept it");
+      await type_email_code(ctx);
+      typed = true;
+      continue;
+    }
     if (!asked && await visible(ctx, CHALLENGE, 500)) {
       asked = true;
       await ctx.human("Solve the check Uber shows on its sign-in page, then resume.");
