@@ -237,12 +237,16 @@ async function createPasskey(ctx: ActionContext): Promise<Passkey[]> {
   const before = await readPasskeys(ctx);
   await act(ctx, "Click the primary Create a passkey button on the passkeys page (not Use a security key).");
   let askedPerson = false;
+  let started = false;
   for (let i = 0; i < 10; i++) {
     const { state } = await creationState(ctx);
     if (state === "created") return before;
-    if (state === "intro") {
-      // Google first explains passkeys in a dialog: its own Create a passkey button starts the creation.
+    if (state === "intro" && !started) {
+      // Google first explains passkeys in a dialog: its own Create a passkey button starts the creation
+      // (once: the dialog may still show for a moment while the passkey is created).
       await act(ctx, "In the Create a passkey for your Google Account dialog, click its Create a passkey button (not Cancel, not Use another device).");
+      started = true;
+      await ctx.page.waitForTimeout(3000);
     } else if (state === "blocked") {
       if (askedPerson) break;
       askedPerson = true;
