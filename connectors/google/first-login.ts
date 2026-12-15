@@ -121,9 +121,30 @@ async function enterPassword(ctx: ActionContext): Promise<void> {
   await submit(ctx);
 }
 
+// A second step Google offers first (passkey, phone prompt, SMS) instead of the Authenticator.
+function otherChallenge(url: string): boolean {
+  try {
+    const { hostname, pathname } = new URL(url);
+    return hostname === "accounts.google.com" && /\/challenge\//.test(pathname) && !/\/challenge\/(pwd|password|totp|otp|selection)/.test(pathname);
+  } catch {
+    return false;
+  }
+}
+
+// Leaves the offered second step for the list of verification methods.
+async function tryAnotherWay(ctx: ActionContext): Promise<void> {
+  const url = ctx.page.url();
+  await act(ctx, "Click the Try another way button that lists the other verification methods (not Continue).");
+  await afterAction(ctx, url);
+}
+
 // Selects Authenticator and supplies the saved code when that method is requested.
 async function verifyWithAuthenticator(ctx: ActionContext): Promise<void> {
   let current = await screen(ctx);
+  if (current === "passkey" || (current !== "otp" && current !== "methods" && current !== "signed_in" && otherChallenge(ctx.page.url()))) {
+    await tryAnotherWay(ctx);
+    current = await screen(ctx);
+  }
   if (current === "methods") {
     const url = ctx.page.url();
     await act(ctx, "Choose to get a verification code from the Google Authenticator app.");
@@ -174,10 +195,12 @@ async function verifyIdentityAgain(ctx: ActionContext): Promise<void> {
     await ctx.page.waitForURL(next => next.toString() !== url, { timeout: 8000 }).catch(() => {});
     current = await screen(ctx);
     if (current === "passkey") {
-      await act(ctx, "Choose other verification methods instead of the passkey.");
-      await afterAction(ctx, url);
+      await tryAnotherWay(ctx);
       current = await screen(ctx);
     }
+  } else if (current !== "otp" && current !== "methods" && current !== "password" && current !== "signed_in" && otherChallenge(ctx.page.url())) {
+    await tryAnotherWay(ctx);
+    current = await screen(ctx);
   }
   if (current === "methods") {
     const url = ctx.page.url();
