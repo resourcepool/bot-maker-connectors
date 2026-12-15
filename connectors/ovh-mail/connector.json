@@ -1,0 +1,92 @@
+{
+  "$schema": "../../connector.schema.json",
+  "name": "OVH Mail",
+  "version": 1,
+  "domains": [
+    "mail.ovh.net"
+  ],
+  "actions": [
+    "logout"
+  ],
+  "sso": false,
+  "ssoConnectors": [],
+  "inputs": [
+    {
+      "name": "ovh_email",
+      "kind": "secret",
+      "description": "The mailbox email address (the OVH Webmail username)."
+    },
+    {
+      "name": "ovh_password",
+      "kind": "secret",
+      "description": "The mailbox password."
+    }
+  ],
+  "flows": {
+    "login": {
+      "checkUrl": "https://mail.ovh.net/roundcube/?_task=mail&_mbox=INBOX",
+      "signedIn": "The Roundcube mailbox shows the Inbox folder, message list area and Logout button.",
+      "steps": [
+        {
+          "id": "sign-in",
+          "title": "Open OVH Webmail",
+          "detail": "Open https://mail.ovh.net/. The OVH Webmail sign-in form appears.",
+          "status": "done",
+          "commands": [
+            {
+              "url": "https://mail.ovh.net/",
+              "type": "goto"
+            }
+          ]
+        },
+        {
+          "id": "keyboard-sign-in",
+          "title": "Sign in to Webmail",
+          "detail": "Replace the contents of the Your email address field with %ovh_email%, then replace the contents of the Password field with %ovh_password%. Press Enter in the Password field. The inbox opens.",
+          "status": "done",
+          "commands": [
+            {
+              "type": "act",
+              "instruction": "Replace the contents of the Your email address field in the Webmail sign-in form with %ovh_email%."
+            },
+            {
+              "type": "act",
+              "instruction": "Replace the contents of the Password field in the Webmail sign-in form with %ovh_password%."
+            },
+            {
+              "type": "act",
+              "instruction": "Press Enter in the Password field of the Webmail sign-in form."
+            }
+          ]
+        }
+      ]
+    },
+    "logout": {
+      "checkUrl": "https://mail.ovh.net/roundcube/?_task=mail&_mbox=INBOX",
+      "signedIn": "",
+      "steps": [
+        {
+          "id": "sign-out",
+          "title": "Sign out of Roundcube",
+          "detail": "Click Log out in the Roundcube top navigation bar, then check that the OVH Webmail sign-in form is visible again.",
+          "status": "done",
+          "commands": [
+            {
+              "type": "act",
+              "instruction": "Click the Log out button in the Roundcube top navigation bar."
+            },
+            {
+              "type": "observe",
+              "instruction": "Check whether the OVH Webmail sign-in form is visible again."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "look": {
+    "icon": "face",
+    "shape": "blob",
+    "color": "violet"
+  }
+}
