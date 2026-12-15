@@ -15,6 +15,7 @@ connectors/
     login.ts         # the Login (required)
     setup.ts         # the Setup (with the "setup" action)
     logout.ts        # the Logout (with the "logout" action)
+    icon.png         # its icon, 512×512 px (optional: else the favicon of its first domain)
     README.md        # documentation shown to those who create an instance
 ```
 
