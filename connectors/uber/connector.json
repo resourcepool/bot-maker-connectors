@@ -1,0 +1,199 @@
+{
+  "$schema": "../../connector.schema.json",
+  "name": "Uber",
+  "version": 1,
+  "domains": [
+    "uber.com",
+    "auth.uber.com",
+    "riders.uber.com"
+  ],
+  "actions": [
+    "logout"
+  ],
+  "sso": false,
+  "variants": [
+    {
+      "id": "google",
+      "name": "Google",
+      "ssoConnectors": [
+        "google"
+      ],
+      "inputs": [],
+      "flows": {
+        "login": {
+          "checkUrl": "https://riders.uber.com/trips",
+          "signedIn": "The Uber rider page shows the account's trips and the signed-in account menu.",
+          "steps": [
+            {
+              "id": "sign-in",
+              "title": "Continue with Google",
+              "detail": "Open the Uber sign-in page, then click Continue with Google. The Google sign-in page appears.",
+              "status": "done",
+              "commands": [
+                {
+                  "url": "https://auth.uber.com/v2/?next_url=https%3A%2F%2Friders.uber.com%2Ftrips",
+                  "type": "goto"
+                },
+                {
+                  "type": "act",
+                  "instruction": "Click the Continue with Google button."
+                }
+              ]
+            },
+            {
+              "id": "google-sso",
+              "title": "Sign in with Google",
+              "detail": "The Google SSO connector signs in on the Google page Uber opened, its account confirmation (Continue) included.",
+              "status": "done",
+              "commands": []
+            },
+            {
+              "id": "uber-check",
+              "title": "Pass Uber's check if shown",
+              "detail": "Back on Uber, a captcha or an extra verification may show: a person passes it, then the sign-in goes on.",
+              "status": "done",
+              "commands": []
+            },
+            {
+              "id": "open-trips",
+              "title": "Open the trips page",
+              "detail": "Open the Uber rider trips page. The signed-in account is shown.",
+              "status": "done",
+              "commands": [
+                {
+                  "url": "https://riders.uber.com/trips",
+                  "type": "goto"
+                }
+              ]
+            }
+          ]
+        },
+        "logout": {
+          "checkUrl": "https://riders.uber.com/trips",
+          "signedIn": "",
+          "steps": [
+            {
+              "id": "sign-out",
+              "title": "Sign out of Uber",
+              "detail": "Open the account menu at the top right, then click Sign out. The Uber sign-in page or home page appears.",
+              "status": "done",
+              "commands": [
+                {
+                  "type": "act",
+                  "instruction": "Click the account menu at the top right."
+                },
+                {
+                  "type": "act",
+                  "instruction": "Click Sign out in the account menu."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "email",
+      "name": "Email",
+      "ssoConnectors": [],
+      "inputs": [
+        {
+          "name": "uber_email",
+          "kind": "secret",
+          "description": "Email address of the Uber account."
+        },
+        {
+          "name": "uber_code",
+          "kind": "secret",
+          "description": "The 4-digit code Uber e-mails at each sign-in: a Dynamic Vault field that reads it from the latest e-mail of the mailbox."
+        }
+      ],
+      "flows": {
+        "login": {
+          "checkUrl": "https://riders.uber.com/trips",
+          "signedIn": "The Uber rider page shows the account's trips and the signed-in account menu.",
+          "steps": [
+            {
+              "id": "sign-in",
+              "title": "Enter the email address",
+              "detail": "Open the Uber sign-in page, type %uber_email% in the phone number or email field, then click Continue. Uber e-mails a 4-digit code.",
+              "status": "done",
+              "commands": [
+                {
+                  "url": "https://auth.uber.com/v2/?next_url=https%3A%2F%2Friders.uber.com%2Ftrips",
+                  "type": "goto"
+                },
+                {
+                  "type": "act",
+                  "instruction": "Type %uber_email% in the phone number or email field."
+                },
+                {
+                  "type": "act",
+                  "instruction": "Click Continue."
+                }
+              ]
+            },
+            {
+              "id": "email-code",
+              "title": "Enter the e-mailed code",
+              "detail": "Type %uber_code% (the code of the latest e-mail) in the 4-digit code fields, then click Next if the page does not go on by itself.",
+              "status": "done",
+              "commands": [
+                {
+                  "type": "act",
+                  "instruction": "Type %uber_code% in the 4-digit code fields."
+                }
+              ]
+            },
+            {
+              "id": "uber-check",
+              "title": "Pass Uber's check if shown",
+              "detail": "A captcha or an extra verification may show: a person passes it, then the sign-in goes on.",
+              "status": "done",
+              "commands": []
+            },
+            {
+              "id": "open-trips",
+              "title": "Open the trips page",
+              "detail": "Open the Uber rider trips page. The signed-in account is shown.",
+              "status": "done",
+              "commands": [
+                {
+                  "url": "https://riders.uber.com/trips",
+                  "type": "goto"
+                }
+              ]
+            }
+          ]
+        },
+        "logout": {
+          "checkUrl": "https://riders.uber.com/trips",
+          "signedIn": "",
+          "steps": [
+            {
+              "id": "sign-out",
+              "title": "Sign out of Uber",
+              "detail": "Open the account menu at the top right, then click Sign out. The Uber sign-in page or home page appears.",
+              "status": "done",
+              "commands": [
+                {
+                  "type": "act",
+                  "instruction": "Click the account menu at the top right."
+                },
+                {
+                  "type": "act",
+                  "instruction": "Click Sign out in the account menu."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "look": {
+    "icon": "globe",
+    "shape": "squircle",
+    "color": "slate"
+  }
+}
